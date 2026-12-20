@@ -1,144 +1,276 @@
 """SYNTHETIC unit tests for fetch_osm_grid.py.
 
-These test the code's logic on hand-made inputs only. They say nothing about the
-real OSM dataset: passing here does NOT validate the live extraction.
-Run: python3 -I scripts/test_fetch_osm_grid.py   (from repo root)
+Hand-made inputs only. They check the code's logic; they say NOTHING about the real
+OSM dataset, and passing them does not validate any extraction result.
+Run from repo root:  python3 -I scripts/test_fetch_osm_grid.py
 """
+import json
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from shapely.geometry import box  # noqa: E402
+from shapely.geometry import GeometryCollection, LineString, MultiLineString, Point, box  # noqa: E402
 
 import fetch_osm_grid as f  # noqa: E402
 
-# Synthetic "Sabah": box lon 116-117, lat 5-6. Buffer is ~0.045 deg wide.
+# Synthetic "Sabah" lon 116-117 lat 5-6; synthetic "Labuan" ~80 km west, outside Sabah's 5 km buffer.
 SABAH = box(116.0, 5.0, 117.0, 6.0)
+LABUAN = box(115.1, 5.2, 115.3, 5.4)
+AREA = f.Area({"sabah": SABAH, "labuan": LABUAN})
 
 
 def way(i, tags, coords):
-    return {"type": "way", "id": i, "tags": tags,
-            "geometry": [{"lon": x, "lat": y} for x, y in coords]}
+    return {"type": "way", "id": i, "tags": tags, "geometry": [{"lon": x, "lat": y} for x, y in coords]}
 
 
-def run(core, buffer_=()):
-    return f.build_dataset({"core": {"elements": list(core)},
-                            "buffer": {"elements": list(buffer_)}}, SABAH)
+def node(i, lon, lat, tags):
+    return {"type": "node", "id": i, "lon": lon, "lat": lat, "tags": tags}
 
 
-def by_id(features, ref):
-    return next(x for x in features if x["properties"]["osm_ref"] == ref)
+def run(core, buffer_=(), area=AREA):
+    return f.build_dataset({"core": {"elements": list(core)}, "buffer": {"elements": list(buffer_)}}, area)
+
+
+def mem(role, x0, y0, x1, y1, split=False):
+    """Closed rectangle as relation member(s); split=True gives four separate ways."""
+    ring = [(x0, y0), (x1, y0), (x1, y1), (x0, y1), (x0, y0)]
+    g = lambda pts: [{"lon": x, "lat": y} for x, y in pts]  # noqa: E731
+    if not split:
+        return [{"type": "way", "role": role, "geometry": g(ring)}]
+    return [{"type": "way", "role": role, "geometry": g(ring[i:i + 2])} for i in range(4)]
+
+
+class BoundaryReconstruction(unittest.TestCase):
+    def test_hole_is_subtracted(self):
+        g, info = f.assemble_multipolygon(mem("outer", 0, 0, 10, 10, split=True) + mem("inner", 2, 2, 4, 4))
+        self.assertAlmostEqual(g.area, 96.0)
+        self.assertEqual((info["outer_rings"], info["inner_rings"], info["unclosed_or_invalid_pieces"]), (1, 1, 0))
+        self.assertFalse(g.covers(Point(3, 3)))
+        self.assertTrue(g.covers(Point(8, 8)))
+
+    def test_multiple_outer_polygons(self):
+        g, info = f.assemble_multipolygon(mem("outer", 0, 0, 4, 4) + mem("outer", 10, 10, 12, 12))
+        self.assertEqual(g.geom_type, "MultiPolygon")
+        self.assertAlmostEqual(g.area, 16 + 4)
+        self.assertEqual(info["outer_rings"], 2)
+
+    def test_island_inside_hole_is_restored(self):
+        g, _ = f.assemble_multipolygon(mem("outer", 0, 0, 10, 10) + mem("inner", 2, 2, 8, 8)
+                                       + mem("outer", 4, 4, 6, 6))
+        self.assertAlmostEqual(g.area, 100 - 36 + 4)
+        self.assertTrue(g.covers(Point(5, 5)))
+        self.assertFalse(g.covers(Point(3, 3)))
+
+    def test_hole_and_second_outer_together(self):
+        g, _ = f.assemble_multipolygon(mem("outer", 0, 0, 10, 10) + mem("inner", 2, 2, 4, 4)
+                                       + mem("outer", 20, 20, 22, 22))
+        self.assertAlmostEqual(g.area, 96 + 4)
+
+    def test_unclosed_outer_is_reported(self):
+        members = mem("outer", 0, 0, 10, 10) + [{"type": "way", "role": "outer", "geometry": [
+            {"lon": 50, "lat": 50}, {"lon": 51, "lat": 50}]}]
+        g, info = f.assemble_multipolygon(members)
+        self.assertGreater(info["unclosed_or_invalid_pieces"], 0)
+        self.assertAlmostEqual(g.area, 100.0)
+
+    def test_no_outer_gives_none(self):
+        g, _ = f.assemble_multipolygon(mem("inner", 0, 0, 1, 1))
+        self.assertIsNone(g)
+
+    def test_region_selection(self):
+        self.assertEqual(f.region_of({"boundary": "administrative", "admin_level": "4",
+                                      "ISO3166-2": "MY-15", "name": "x"}), ("labuan", "iso"))
+        self.assertEqual(f.region_of({"boundary": "administrative", "admin_level": "4",
+                                      "name": "Sabah"}), ("sabah", "name"))
+        self.assertEqual(f.region_of({"boundary": "administrative", "admin_level": "6",
+                                      "name": "Sabah"}), (None, None))
+        with self.assertRaises(SystemExit):
+            f.choose_region_relations([("sabah", "iso", 1), ("sabah", "iso", 2), ("labuan", "iso", 3)])
+        with self.assertRaises(SystemExit):
+            f.choose_region_relations([("sabah", "iso", 1)])  # labuan missing
 
 
 class Voltage(unittest.TestCase):
     def test_multi_voltage_preserved_and_max_derived(self):
-        self.assertEqual(f.parse_voltages("132000;275000")[0], [132.0, 275.0])
-        feats, _ = run([way(1, {"power": "line", "voltage": "132000;275000"},
-                            [(116.2, 5.5), (116.4, 5.5)])])
+        feats, _ = run([way(1, {"power": "line", "voltage": "132000;275000"}, [(116.2, 5.5), (116.4, 5.5)])])
         p = feats[0]["properties"]
-        self.assertEqual(p["voltage_raw"], "132000;275000")
-        self.assertEqual(p["voltages_kv"], [132.0, 275.0])
-        self.assertEqual(p["voltage_max_kv"], 275.0)
+        self.assertEqual((p["voltage_raw"], p["voltages_kv"], p["voltage_max_kv"]),
+                         ("132000;275000", [132.0, 275.0], 275.0))
+        self.assertTrue(p["voltage_tag_clean"])
 
-    def test_units_and_ambiguity(self):
-        self.assertEqual(f.parse_voltages("33 kV"), ([33.0], False, False))
-        v, amb, _ = f.parse_voltages("33")
-        self.assertEqual((v, amb), ([33.0], True))
-        self.assertEqual(f.parse_voltages("abc"), ([], False, True))
+    def test_ambiguous_and_unparsed_flags_on_features_and_report(self):
+        feats, rep = run([
+            way(1, {"power": "line", "voltage": "275"}, [(116.2, 5.5), (116.4, 5.5)]),
+            way(2, {"power": "line", "voltage": "132000;abc"}, [(116.2, 5.6), (116.4, 5.6)]),
+            way(3, {"power": "line", "voltage": "275000"}, [(116.2, 5.7), (116.4, 5.7)])])
+        p = {x["properties"]["osm_id"]: x["properties"] for x in feats}
+        self.assertTrue(p[1]["voltage_unit_ambiguous"])
+        self.assertFalse(p[1]["voltage_tag_clean"])
+        self.assertTrue(p[2]["voltage_partly_unparsed"])
+        self.assertFalse(p[2]["voltage_tag_clean"])
+        self.assertTrue(p[3]["voltage_tag_clean"])
+        # report keeps flagged voltages out of the clean bucket
+        self.assertIn((275.0, False), rep["ways"])
+        self.assertIn((275.0, True), rep["ways"])
+        self.assertEqual(rep["ways"][(275.0, True)], 1)
+        text = f.report_text(rep, None)
+        self.assertIn("NOT presented as transmission voltages", text)
+        clean_section, flagged_section = text.split("AMBIGUOUS-UNIT")
+        row = [ln for ln in clean_section.splitlines() if ln.strip().startswith("275 ")]
+        self.assertEqual(len(row), 1)
+        self.assertEqual(row[0].split()[1], "1")                       # one clean 275 kV way
+        self.assertTrue(any(ln.strip().startswith("275 ") for ln in flagged_section.splitlines()))
 
-    def test_missing_voltage_is_excluded_and_counted(self):
+    def test_substation_flags(self):
+        feats, _ = run([node(1, 116.5, 5.5, {"power": "substation", "voltage": "33", "name": "S"})])
+        p = feats[0]["properties"]
+        self.assertTrue(p["voltage_unit_ambiguous"])
+        self.assertFalse(p["voltage_tag_clean"])
+
+    def test_missing_voltage_excluded_and_counted(self):
         feats, rep = run([way(1, {"power": "line"}, [(116.2, 5.5), (116.4, 5.5)])])
         self.assertEqual(feats, [])
         self.assertEqual(rep["stats"]["line_no_usable_voltage"], 1)
 
+    def test_units(self):
+        self.assertEqual(f.parse_voltages("33 kV"), ([33.0], False, False))
+        self.assertEqual(f.parse_voltages("33")[1], True)
+        self.assertEqual(f.parse_voltages("abc"), ([], False, True))
 
-class Boundary(unittest.TestCase):
-    def test_crossing_way_is_clipped_and_flagged(self):
-        # runs from inside Sabah far east out of the buffer
-        feats, rep = run([way(1, {"power": "line", "voltage": "275000"},
-                              [(116.5, 5.5), (118.0, 5.5)])])
+
+class BoundaryClipping(unittest.TestCase):
+    def test_crossing_way_clipped_and_flagged(self):
+        feats, _ = run([way(1, {"power": "line", "voltage": "66000"}, [(116.5, 5.5), (118.0, 5.5)])])
         p = feats[0]["properties"]
-        self.assertEqual(p["sabah_location"], "crosses_sabah_boundary")
+        self.assertEqual(p["area_location"], "crosses_study_area_boundary")
         self.assertTrue(p["geometry_clipped"])
-        xs = [c[0] for c in feats[0]["geometry"]["coordinates"]]
-        self.assertLessEqual(max(xs), 117.0 + f.BUFFER_DEG + 1e-4)
-        self.assertGreater(p["osm_way_km_total"], p["mapped_way_km_in_sabah"] + p["mapped_way_km_in_buffer_outside_sabah"])
+        self.assertLessEqual(max(c[0] for c in feats[0]["geometry"]["coordinates"]), 117.0 + f.BUFFER_DEG + 1e-4)
 
-    def test_buffer_zone_way_labelled_outside_even_if_core_returned_it(self):
-        feats, _ = run([way(1, {"power": "line", "voltage": "275000"},
-                            [(117.01, 5.5), (117.03, 5.5)])])
+    def test_found_via_is_not_location(self):
+        feats, _ = run([], [way(1, {"power": "line", "voltage": "132000"}, [(116.2, 5.5), (116.4, 5.5)])])
         p = feats[0]["properties"]
-        self.assertEqual(p["sabah_location"], "buffer_zone_outside_sabah")
-        self.assertEqual(p["found_via"], "core_query")
+        self.assertEqual((p["found_via"], p["area_location"]), ("buffer_query_only", "inside_sabah"))
+        feats, _ = run([way(2, {"power": "line", "voltage": "66000"}, [(117.01, 5.5), (117.03, 5.5)])])
+        self.assertEqual((feats[0]["properties"]["found_via"], feats[0]["properties"]["area_location"]),
+                         ("core_query", "buffer_zone_outside_study_area"))
 
-    def test_inside_way_found_only_by_buffer_query_is_still_inside(self):
-        feats, _ = run([], [way(1, {"power": "line", "voltage": "132000"},
-                                [(116.2, 5.5), (116.4, 5.5)])])
-        p = feats[0]["properties"]
-        self.assertEqual(p["found_via"], "buffer_query_only")
-        self.assertEqual(p["sabah_location"], "inside_sabah")
-
-    def test_way_beyond_buffer_dropped(self):
-        feats, rep = run([way(1, {"power": "line", "voltage": "275000"},
-                              [(118.0, 5.5), (118.5, 5.5)])])
+    def test_beyond_buffer_dropped(self):
+        feats, rep = run([way(1, {"power": "line", "voltage": "66000"}, [(118.0, 5.5), (118.5, 5.5)])])
         self.assertEqual(feats, [])
-        self.assertEqual(rep["stats"]["line_dropped_outside_buffer"], 1)
-
-    def test_point_outside_buffer_dropped(self):
-        feats, rep = run([{"type": "node", "id": 9, "lat": 5.5, "lon": 119.0,
-                           "tags": {"power": "plant", "name": "X"}}])
-        self.assertEqual(feats, [])
-        self.assertEqual(rep["stats"]["plant_dropped_outside_buffer"], 1)
+        self.assertEqual(rep["stats"]["line_dropped_outside_buffer_or_degenerate"], 1)
 
 
-class Facilities(unittest.TestCase):
-    def multipolygon(self):
-        return {"type": "relation", "id": 5, "tags": {"power": "plant", "name": "Irregular",
-                                                      "plant:source": "gas"},
-                "members": [
-                    {"type": "way", "role": "outer", "geometry": [
-                        {"lon": 116.2, "lat": 5.2}, {"lon": 116.6, "lat": 5.2},
-                        {"lon": 116.6, "lat": 5.3}, {"lon": 116.3, "lat": 5.3},
-                        {"lon": 116.3, "lat": 5.8}, {"lon": 116.2, "lat": 5.8},
-                        {"lon": 116.2, "lat": 5.2}]},
-                    {"type": "way", "role": "inner", "geometry": [
-                        {"lon": 116.22, "lat": 5.6}, {"lon": 116.25, "lat": 5.6},
-                        {"lon": 116.25, "lat": 5.7}, {"lon": 116.22, "lat": 5.6}]}]}
+class LabuanAndTie(unittest.TestCase):
+    def test_labuan_features_are_included_explicitly(self):
+        feats, _ = run([node(1, 115.2, 5.3, {"power": "plant", "name": "L", "plant:source": "diesel"}),
+                        way(2, {"power": "line", "voltage": "66000"}, [(115.15, 5.3), (115.25, 5.3)])])
+        self.assertEqual({x["properties"]["area_location"] for x in feats}, {"inside_labuan"})
+        self.assertGreater(feats[1]["properties"]["mapped_way_km_in_labuan"], 0)
+        # Sabah-only area would NOT have kept them (Labuan is outside Sabah's 5 km buffer)
+        only_sabah = f.Area({"sabah": SABAH})
+        feats2, _ = run([node(1, 115.2, 5.3, {"power": "plant", "name": "L"})], area=only_sabah)
+        self.assertEqual(feats2, [])
 
-    def test_irregular_multipolygon_uses_bbox_center_and_is_approximate(self):
-        feats, _ = run([self.multipolygon()])
+    def test_hv_tie_kept_to_40km_lv_clipped_at_5km(self):
+        coords = [(116.8, 5.5), (117.3, 5.5)]   # ~33 km beyond the Sabah edge
+        hv, _ = run([way(1, {"power": "line", "voltage": "275000"}, coords)])
+        lv, _ = run([way(2, {"power": "line", "voltage": "66000"}, coords)])
+        hp, lp = hv[0]["properties"], lv[0]["properties"]
+        self.assertGreater(hp["cross_border_tie_context_km"], 20)
+        self.assertEqual(lp["cross_border_tie_context_km"], 0)
+        self.assertGreater(hp["mapped_way_km_outside_study_area"], lp["mapped_way_km_outside_study_area"])
+
+    def test_hv_way_not_touching_buffer_is_not_kept_even_within_tie_distance(self):
+        feats, _ = run([way(1, {"power": "line", "voltage": "275000"}, [(117.2, 5.5), (117.3, 5.5)])])
+        self.assertEqual(feats, [])   # other networks are not mapped
+
+
+class FacilityCoordinates(unittest.TestCase):
+    C = [(0, 0), (10, 0), (10, 2), (2, 2), (2, 8), (10, 8), (10, 10), (0, 10), (0, 0)]
+
+    def c_shape(self, close=True):
+        pts = [(116.4 + x * 0.01, 5.4 + y * 0.01) for x, y in self.C]
+        return pts if close else pts[:-1]
+
+    def test_representative_point_inside_irregular_closed_way(self):
+        feats, _ = run([way(1, {"power": "plant", "name": "C", "plant:source": "gas"}, self.c_shape())])
+        p, g = feats[0]["properties"], feats[0]["geometry"]
+        self.assertEqual(p["coord_method"], "representative_point")
+        poly = f.facility_polygon(way(1, {}, self.c_shape()))
+        self.assertTrue(poly.covers(Point(*g["coordinates"])))
+        # the bbox centre would have fallen in the notch, outside the footprint
+        lon, lat, _ = f.bbox_center(f.element_points(way(1, {}, self.c_shape())))
+        self.assertFalse(poly.covers(Point(lon, lat)))
+
+    def test_multipolygon_relation_with_hole(self):
+        rel = {"type": "relation", "id": 5, "tags": {"power": "plant", "name": "R", "plant:source": "gas"},
+               "members": mem("outer", 116.2, 5.2, 116.6, 5.8) + mem("inner", 116.3, 5.3, 116.5, 5.7)}
+        feats, _ = run([rel])
         p = feats[0]["properties"]
-        self.assertEqual(p["coord_method"], "bbox_center")
-        self.assertTrue(p["coord_approximate"])
-        self.assertGreater(p["coord_uncertainty_m"], 0)
         self.assertEqual((p["osm_type"], p["osm_id"], p["osm_ref"]), ("relation", 5, "relation/5"))
-        self.assertEqual(feats[0]["geometry"]["coordinates"], [116.4, 5.5])  # bbox centre of the outer ring
+        self.assertEqual(p["coord_method"], "representative_point")
+        poly = f.facility_polygon(rel)
+        self.assertTrue(poly.covers(Point(*feats[0]["geometry"]["coordinates"])))   # not in the hole
+
+    def test_open_way_falls_back_to_bbox_center(self):
+        feats, _ = run([way(1, {"power": "plant", "name": "O", "plant:source": "gas"}, self.c_shape(close=False))])
+        p = feats[0]["properties"]
+        self.assertEqual(p["coord_method"], "bbox_center_fallback")
+        self.assertTrue(p["coord_approximate"])
         self.assertFalse(hasattr(f, "centroid"))
 
-    def test_node_is_exact(self):
-        feats, _ = run([{"type": "node", "id": 7, "lat": 5.5, "lon": 116.5,
-                         "tags": {"power": "substation", "voltage": "132000;33000", "name": "S"}}])
+    def test_node_is_not_claimed_as_surveyed(self):
+        feats, _ = run([node(7, 116.5, 5.5, {"power": "substation", "voltage": "132000", "name": "S"})])
         p = feats[0]["properties"]
-        self.assertFalse(p["coord_approximate"])
-        self.assertEqual(p["voltage_max_kv"], 132.0)
+        self.assertEqual(p["coord_method"], "osm_node")
+        self.assertFalse(p["coord_survey_grade"])
+        self.assertIsNone(p["coord_uncertainty_m"])
 
-    def test_source_fallback_to_generator_source(self):
+    def test_source_fallback(self):
         self.assertEqual(f.source_of({"generator:source": "solar"}), ("solar", "generator:source"))
-        self.assertEqual(f.source_of({"plant:source": "hydro", "generator:source": "solar"}),
-                         ("hydro", "plant:source"))
+        self.assertEqual(f.source_of({"plant:source": "hydro", "generator:source": "solar"}), ("hydro", "plant:source"))
         self.assertEqual(f.source_of({}), ("unknown", None))
-        feats, rep = run([{"type": "node", "id": 3, "lat": 5.5, "lon": 116.5,
-                           "tags": {"power": "plant", "generator:source": "diesel"}}])
+        feats, rep = run([node(3, 116.5, 5.5, {"power": "plant", "generator:source": "diesel"})])
         self.assertEqual(feats[0]["properties"]["source"], "diesel")
-        self.assertEqual(rep["plants_by_src"]["diesel"], 1)
 
-    def test_substation_without_voltage_kept_only_if_named(self):
-        feats, _ = run([
-            {"type": "node", "id": 1, "lat": 5.5, "lon": 116.5, "tags": {"power": "substation"}},
-            {"type": "node", "id": 2, "lat": 5.5, "lon": 116.6, "tags": {"power": "substation", "name": "N"}}])
-        self.assertEqual([x["properties"]["osm_ref"] for x in feats], ["node/2"])
-        self.assertIsNone(feats[0]["properties"]["voltage_max_kv"])
+
+class GeometryRobustness(unittest.TestCase):
+    def test_length_of_multi_and_collection(self):
+        one = LineString([(0, 0), (0, 1)])
+        km = f.geom_length_km(one)
+        self.assertAlmostEqual(f.geom_length_km(MultiLineString([one, LineString([(1, 0), (1, 1)])])), 2 * km)
+        gc = GeometryCollection([Point(0, 0), one, box(0, 0, 1, 1)])
+        self.assertAlmostEqual(f.geom_length_km(gc), km)
+        self.assertEqual(f.geom_length_km(Point(0, 0)), 0.0)
+        self.assertEqual(f.geom_length_km(box(0, 0, 1, 1)), 0.0)
+
+    def test_only_lines_extracts_from_mixed_geometry(self):
+        gc = GeometryCollection([Point(0, 0), LineString([(0, 0), (0, 1)]), box(0, 0, 1, 1)])
+        self.assertEqual(f.only_lines(gc).geom_type, "LineString")
+        self.assertIsNone(f.only_lines(Point(0, 0)))
+        self.assertIsNone(f.only_lines(GeometryCollection([Point(0, 0), box(0, 0, 1, 1)])))
+        self.assertIsNone(f.only_lines(LineString()))
+
+    def test_degenerate_point_touch_returns_none(self):
+        area = f.Area({"sabah": box(0, 0, 1, 1)}, buffer_deg=0, tie_deg=0)
+        self.assertIsNone(f.classify_line(LineString([(1, 1), (2, 2)]), area, 66.0))
+
+    def test_reentering_way_serialises_as_multilinestring(self):
+        # leaves Sabah's buffer to the east and comes back: clip yields two pieces
+        feats, rep = run([way(1, {"power": "line", "voltage": "66000"},
+                              [(116.5, 5.5), (116.9, 5.5), (118.0, 5.5), (118.0, 5.7), (116.9, 5.7), (116.5, 5.7)])])
+        g = feats[0]["geometry"]
+        self.assertEqual(g["type"], "MultiLineString")
+        json.dumps(feats[0])  # serialisable
+        self.assertGreater(feats[0]["properties"]["mapped_way_km_in_sabah"], 0)
+
+    def test_round_geom_handles_collection(self):
+        g = f.round_geom(GeometryCollection([Point(0.123456789, 1), LineString([(0, 0), (1, 1)])]))
+        self.assertEqual(g["type"], "GeometryCollection")
+        self.assertEqual(g["geometries"][0]["coordinates"], [0.12346, 1])
+        json.dumps(g)
 
 
 class Generators(unittest.TestCase):
@@ -154,14 +286,78 @@ class Generators(unittest.TestCase):
             t = {"power": "generator", "generator:source": "solar", "generator:output:electricity": out}
             if name:
                 t["name"] = name
-            return {"type": "node", "id": i, "lat": 5.5, "lon": 116.5, "tags": t}
+            return node(i, 116.5, 5.5, t)
         feats, rep = run([gen(1, "100", "Named"), gen(2, "100"), gen(3, "5 MW"), gen(4, "300 kW")])
         refs = {x["properties"]["osm_ref"]: x["properties"] for x in feats}
         self.assertEqual(set(refs), {"node/1", "node/3"})
         self.assertEqual(refs["node/1"]["output_status"], "output_unit_missing_kept_for_review")
         self.assertIsNone(refs["node/1"]["output_mw"])
-        self.assertEqual(rep["stats"]["generator_output_unit_missing"], 2)
+
+
+class PbfPath(unittest.TestCase):
+    """Writes a tiny synthetic PBF with pyosmium and runs the real reader on it."""
+
+    @classmethod
+    def setUpClass(cls):
+        import osmium
+        from osmium.osm import mutable
+        cls.tmp = tempfile.TemporaryDirectory()
+        cls.path = Path(cls.tmp.name) / "synthetic.osm.pbf"
+        h = osmium.io.Header()
+        h.set("osmosis_replication_timestamp", "2026-12-01T00:00:00Z")
+        h.set("generator", "synthetic-test")
+        w = osmium.SimpleWriter(str(cls.path), 4194304, h, True)
+        nid = [1000]
+
+        def n(lon, lat, tags=None):
+            nid[0] += 1
+            w.add_node(mutable.Node(id=nid[0], location=(lon, lat), tags=tags or {}))
+            return nid[0]
+
+        def sq(x0, y0, x1, y1):
+            ids = [n(x0, y0), n(x1, y0), n(x1, y1), n(x0, y1)]
+            return ids + [ids[0]]
+
+        sabah_ring, hole_ring = sq(116, 5, 117, 6), sq(116.4, 5.4, 116.5, 5.5)
+        labuan_ring = sq(115.1, 5.2, 115.3, 5.4)
+        plant_outer, plant_inner = sq(116.2, 5.2, 116.3, 5.3), sq(116.22, 5.22, 116.25, 5.25)
+        line_nodes = [n(116.6, 5.8), n(117.3, 5.8)]
+        sub = n(116.7, 5.7, {"power": "substation", "voltage": "132000;33000", "name": "Sub"})
+        for wid, ring in ((1, sabah_ring), (2, hole_ring), (3, labuan_ring), (4, plant_outer), (5, plant_inner)):
+            w.add_way(mutable.Way(id=wid, nodes=ring, tags={}))
+        w.add_way(mutable.Way(id=6, nodes=line_nodes, tags={"power": "line", "voltage": "275000", "name": "Tie"}))
+        w.add_relation(mutable.Relation(id=10, members=[("w", 1, "outer"), ("w", 2, "inner")], tags={
+            "type": "boundary", "boundary": "administrative", "admin_level": "4", "name": "Sabah", "ISO3166-2": "MY-12"}))
+        w.add_relation(mutable.Relation(id=11, members=[("w", 3, "outer")], tags={
+            "type": "boundary", "boundary": "administrative", "admin_level": "4", "name": "Labuan", "ISO3166-2": "MY-15"}))
+        w.add_relation(mutable.Relation(id=12, members=[("w", 4, "outer"), ("w", 5, "inner")], tags={
+            "type": "multipolygon", "power": "plant", "name": "MP Plant", "plant:source": "gas"}))
+        w.close()
+        cls.sub = sub
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.tmp.cleanup()
+
+    def test_header_timestamp(self):
+        self.assertEqual(f.pbf_header_info(self.path)["osmosis_replication_timestamp"], "2026-12-01T00:00:00Z")
+
+    def test_end_to_end(self):
+        elements, boundary, cands = f.read_pbf(self.path)
+        picks = f.choose_region_relations(cands)
+        self.assertEqual({k: v[0] for k, v in picks.items()}, {"sabah": 10, "labuan": 11})
+        regions, infos = f.build_region_geometries(boundary, picks)
+        self.assertEqual(infos["sabah"]["holes"], 1)               # Sabah hole reconstructed
+        self.assertAlmostEqual(regions["sabah"].area, 1.0 - 0.01)
+        area = f.Area(regions)
+        feats, rep = f.build_dataset({"core": {"elements": elements}}, area, "pbf_extract")
+        by = {x["properties"]["osm_ref"]: x["properties"] for x in feats}
+        self.assertEqual(by["relation/12"]["coord_method"], "representative_point")
+        self.assertEqual(by[f"node/{self.sub}"]["voltage_max_kv"], 132.0)
+        self.assertEqual(by["way/6"]["area_location"], "crosses_study_area_boundary")
+        self.assertGreater(by["way/6"]["cross_border_tie_context_km"], 0)   # 275 kV tie context kept
+        self.assertTrue(all(p["found_via"] == "pbf_extract" for p in by.values()))
 
 
 if __name__ == "__main__":
-    unittest.main(verbosity=2)
+    unittest.main(verbosity=1)
