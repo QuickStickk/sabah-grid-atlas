@@ -12,6 +12,11 @@ DS = {"OSM_Geometry", "Schematic_Reported", "Schematic_Connector", "Approximate"
 REQ = ["id", "name", "type", "layer", "status", "status_basis", "status_as_of", "data_source", "geometry_as_of",
        "evidence_confidence", "coordinate_accuracy_m", "coordinate_note", "source_ids", "source_url", "default_visible"]
 err = []
+EXPECT_LAYERS = {"plants_se_ramp_listed": 10, "substations_hv": 35, "lines_275kv": 14, "lines_132kv": 95,
+    "interconnection_sabah_sarawak": 1, "plants_unmatched_gas": 2, "plants_small_solar_unverified": 14,
+    "substations_66kv": 3, "substations_ppu_named": 9, "substations_tag_conflict": 2, "lines_66kv": 7,
+    "context_buffer_lines": 12, "network_labuan": 2, "projects_ssml": 3}
+DATE = re.compile(r"^(\d{4}-\d{2}-\d{2}|\d{4}/\d{4})$")
 by_ref = collections.Counter(f["properties"]["osm_ref"] for f in feats)
 recs = doc["records"]
 osm = [r for r in recs if "osm_ref" in r]
@@ -45,6 +50,36 @@ for r in supp:
     if r["type"] in ("connector",) or (r.get("geometry") and r["geometry"]["type"] != "Point"):
         err.append(f"{r['id']}: non-point supplemental geometry (no connectors expected)")
     if re.search(r"\b\d+\s*km\b.*calculated|waypoint:", json.dumps(r)): err.append(f"{r['id']}: route detail")
+import datetime
+def okdate(v):
+    if v is None: return True
+    if not DATE.match(v): return False
+    if "/" in v: a, b = map(int, v.split("/")); return b == a + 1
+    try: datetime.date.fromisoformat(v); return True
+    except ValueError: return False
+for r in recs:
+    for k in ("status_as_of", "geometry_as_of"):
+        if not okdate(r[k]): err.append(f"{r['id']}: bad {k} {r[k]!r}")
+ids = {r["id"] for r in recs}
+for r in supp:
+    ep = r.get("endpoints") or {}
+    if ep.get("end_record_id") and ep["end_record_id"] not in ids: err.append(f"{r['id']}: endpoint record unresolved")
+    for k in ("start_osm_ref", "end_osm_ref"):
+        if ep.get(k) and by_ref[ep[k]] != 1: err.append(f"{r['id']}: {k} unresolved")
+    if r["layer"] != "projects_ssml" or r["default_visible"]: err.append(f"{r['id']}: supplemental must be in off-by-default projects layer")
+if len(recs) != 209: err.append(f"total records {len(recs)} != 209")
+if len(osm) != 206 or len(supp) != 3: err.append("osm/supp split wrong")
+if sum(r["default_visible"] for r in recs) != 155: err.append("default-visible != 155")
+if sum(not r["default_visible"] for r in osm) != 51: err.append("conditional OSM != 51")
+if len(feats) - len(osm) != 84: err.append("inventory-only != 84")
+lc = collections.Counter(r["layer"] for r in recs)
+if dict(lc) != EXPECT_LAYERS: err.append(f"layer counts differ: {dict(lc)}")
+if set(doc["layers"]) != set(EXPECT_LAYERS): err.append("layer definitions differ")
+ex = [r["id"] for r in osm if r["status"] != "Unverified"]
+if ex != ["osm-way-1573388797"]: err.append(f"unexpected non-Unverified OSM records: {ex}")
+else:
+    t = next(r for r in osm if r["osm_ref"] == "way/1573388797")
+    if t["evidence_confidence"] != "Medium" or "S29" not in t["source_ids"]: err.append("tie exception wrong")
 cnt = collections.Counter((r["default_visible"]) for r in osm)
 print("OSM-derived records:", len(osm), "default", cnt[True], "conditional(off)", cnt[False])
 print("Supplemental:", [(r["id"], r["type"], bool(r.get("geometry"))) for r in supp])

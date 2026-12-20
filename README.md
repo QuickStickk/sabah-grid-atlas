@@ -7,7 +7,7 @@ Interactive map and source-to-socket explainer of Sabah's electricity grid, from
 ## Status
 Work in progress. Planned contents:
 
-- **Grid map**: power plants, the Lahad Datu BESS, major substations, and 275 kV / 132 kV corridors. Solid lines are real OpenStreetMap geometry. Dashed lines are schematic or planned links.
+- **Grid map**: power plants, major substations, and 275 kV / 132 kV lines, mostly OpenStreetMap-mapped and unverified as utility assets. Solid lines are OpenStreetMap geometry; approximate markers are drawn differently. The Lahad Datu BESS is documented but has no map point (no defensible location found).
 - **Source-to-Socket explainer**: clickable diagram of generation, step-up, transmission, substations, distribution and the household distribution board.
 - **Research notes** in [`docs/`](docs/), with every source listed in [`docs/SOURCES.md`](docs/SOURCES.md).
 
