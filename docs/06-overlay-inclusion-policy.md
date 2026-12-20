@@ -1,6 +1,6 @@
 # Phase 3: curated-overlay inclusion policy
 
-Status: **approved with amendments, 20 Dec 2026**. No `data/curated_overlays.json` exists yet. Counts come from `data/osm_sabah_grid.geojson` (290 features: 33 plants, 112 substations, 145 lines/cables; Geofabrik snapshot 2026-12-19) and are read-only.
+Status: **approved with amendments, 20 Dec 2026; implemented the same day** in `data/curated_overlays.json` (see "Phase 3 outcome" at the end). Counts come from `data/osm_sabah_grid.geojson` (290 features: 33 plants, 112 substations, 145 lines/cables; Geofabrik snapshot 2026-12-19) and are read-only.
 
 **Central principle.** The 155 default features are not 155 independently verified assets. They are **10 historically evidenced plant matches** and **145 OSM-mapped infrastructure candidates**. Legend and popups must make that distinction obvious. All 290 original features stay in the GeoJSON and `docs/feature_ledger.md` whether or not they get a record.
 
@@ -27,7 +27,11 @@ Enum: `Operational`, `Under_Construction`, `Planned`, `Proposed`, `Historical`, 
 | SSML Phase 1A | `Under_Construction` | Project/loan start reported Sept 2025; physical start unconfirmed, stated in the record |
 | SSML Phase 1B | `Planned` | Funding pending as reported 30 Nov 2026 |
 
-Use `status_as_of` (date of the status evidence) and `geometry_as_of` (date of the geometry), never a single `as_of`. Example: an OSM line has `geometry_as_of` 2026-12-19 and `status_as_of` null.
+Use `status_as_of` (date of the status evidence) and `geometry_as_of` (date of the geometry), never a single `as_of`. Example: an OSM line has `geometry_as_of` 2026-12-19 and `status_as_of` null. Year-only evidence is written `2021/2022`, never given an invented day or month.
+
+## Record schema (final)
+
+`id`, `name`, `type`, `layer`, `default_visible`, `status`, `status_basis`, `status_as_of`, `data_source` (`OSM_Geometry` | `Schematic_Reported` | `Schematic_Connector` | `Approximate`), `geometry_as_of`, `evidence_confidence`, `coordinate_accuracy_m` (nullable), `coordinate_note`, `source_ids`, `source_url`, plus `osm_ref` for OSM-derived records. Optional: `note`, `voltage_kv`, `area_location`, `osm_tags` (a few OSM tags, ODbL), `geometry` (supplemental point only), `endpoints`, `geocoding`. `Schematic_Connector` is reserved for straight illustrative SSML links labelled "Visual connector — not a route alignment." `source_url` is the primary source for the record's status, or the OSM object page for OSM-only records. Layers (with `default_visible` and legend text) are defined once at the top of the JSON; a record's `default_visible` equals its layer's.
 
 ## Plants (33): 10 / 16 / 7
 
@@ -74,3 +78,14 @@ Use `status_as_of` (date of the status evidence) and `geometry_as_of` (date of t
 - Extra fields: `evidence_confidence`, `coordinate_accuracy_m`, `coordinate_note`, `status_basis`.
 - **Geocoding:** `nominatim.openstreetmap.org` approved for a small number of manual one-off lookups only, never as a runtime dependency. Requirements: at most 1 request/second, an identifying generic User-Agent (no personal details), attribution, cache results, no bulk use. A bounding box is not a positional-accuracy measurement.
 - Conditional layers are off by default; the default map shows the 155 plus the new records.
+
+## Phase 3 outcome (20 Dec 2026)
+
+- **Records: 209** = 155 default OSM-derived + 51 conditional OSM-derived (all `default_visible: false`) + 3 supplemental. 84 inventory-only features have no record. The 140 `power=generator` features were already dropped by the extraction (`generator_dropped_small_unrated_or_ambiguous` 140) and are not in the GeoJSON.
+- **Geocoding** (`data/geocoding_log.json`, S37): 9 manual Nominatim queries, sequential, generic User-Agent, results cached in the log.
+  - **Lahad Datu BESS: omitted.** 3 queries, 0 results; not in OSM. The fact (100 MW / 400 MWh, operational since August 2025, S28 p.89) stays in documentation only, with no map record and no guessed point.
+  - **Upper Padas: omitted.** 4 queries, 0 results.
+  - **Tawau: locality marker** (town-centre `place=city` node 676458200), `Approximate`, `coordinate_accuracy_m` null, labelled "terminal site unknown"; it is not the OSM 'Tawau' 132 kV substation.
+  - **Mengalong:** references the existing OSM PMU Mengalong (`way/1285211558`); no duplicate marker.
+- **SSML:** Phase 1A (`Under_Construction`, physical start unconfirmed) and Phase 1B (`Planned`, funding pending as reported 30 Nov 2026) are separate no-geometry project records in the off-by-default `projects_ssml` layer. **No connector is drawn** because each would need two defensible endpoints and Upper Padas is missing. Sources disagree on the Phase 1B end (S25 Tawau, S06 PMU Kalumpang); the record says so.
+- **Interconnection tie** (`way/1573388797`, OSM name "Lawas-Mengalong") is the one OSM feature with status `Operational`, on S29 evidence dated 24 Jan 2026 (Medium).

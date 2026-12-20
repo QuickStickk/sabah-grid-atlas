@@ -2,7 +2,7 @@
 
 Per-feature detail for all 33 OSM plants is in `docs/feature_ledger.md` (generated). This page gives findings.
 
-## Verified fleet (SE-RAMP 2040 map, 2021 data; Historical)
+## Plants listed as existing in SE-RAMP 2040 (map labels, 2021/22 data; historically evidenced)
 
 Source: S01, "Electricity Sector Overview" map labels. The PDF text extraction interleaves labels, so each row's attribution is **Medium** confidence.
 
@@ -27,7 +27,7 @@ Source: S01, "Electricity Sector Overview" map labels. The PDF text extraction i
 
 ## OSM vs the fleet: findings
 
-1. **Name-level existence matches (10 of 33 plants)**: Tenom Pangi, Sepangar Bay, SPR, Kimanis, Kubota, Tawau, Sandakan, Patau-Patau, Serudong, Tadau LSS have a matching "existing" listing in S01 (Operational, 2021/2022). These are matched by plant name only, so each is Medium confidence.
+1. **Name-level existence matches (10 of 33 plants)**: Tenom Pangi, Sepangar Bay, SPR, Kimanis, Kubota, Tawau, Sandakan, Patau-Patau, Serudong, Tadau LSS have a matching "existing" listing in S01 (listed as existing in 2021/22; not confirmed as operating now). In `data/curated_overlays.json` their status is `Unverified` with `status_as_of` "2021/2022"; the generated ledger's "Operational" for them only means "listed as existing in the source's year". These are matched by plant name only, so each is Medium confidence.
    **Powertron / Rugading / Teluk Salut: unresolved.** S01 lists two IPPs, Ranhill Powertron I and II (RPI, RPII, 190 MW each), without site names. OSM has the polygons *Rugading* (`way/399307612`) and *Teluk Salut* (`way/399307649`) plus a relation *Ranhill Powertron I & II*. The link between the S01 labels and the two OSM sites rests only on the OSM operator tag, so the two polygons are marked **Unverified**, not "individually verified 190 MW plants". Whether the relation duplicates the polygons is still open (G04).
 2. **Capacity discrepancies**: OSM vs S01 label: Tenom Pangi 72.56 vs 66.9; Kubota 64 vs 55.0; Tawau 32.7 vs 22.0; Sandakan 36 vs 53.4; Patau-Patau 103.4 vs 70.9. Do **not** publish an OSM capacity for these until reconciled; show "capacity unverified" or the S01 value with its year.
 3. **Not plants**: "Sabah Electricity Sdn. Bhd." and "Pencawang Elektrik SESB" are polygons tagged `power=plant` with no source or output. By name they look like a corporate/substation site (Unverified; reclassify candidate).

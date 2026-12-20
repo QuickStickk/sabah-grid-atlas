@@ -1,0 +1,161 @@
+{
+ "purpose": "Manual one-off Nominatim lookups for Phase 3 (BESS point, SSML endpoints). Not a runtime dependency.",
+ "service": "https://nominatim.openstreetmap.org/search (format=jsonv2, limit=5, countrycodes=my)",
+ "user_agent": "sabah-grid-atlas/1.0 (educational atlas; manual one-off lookups)",
+ "rate": "sequential requests, at least 1.5 s apart (policy maximum is 1 request/second)",
+ "attribution": "Data © OpenStreetMap contributors, ODbL 1.0 (https://www.openstreetmap.org/copyright), via Nominatim",
+ "retrieved": "2026-12-20",
+ "rules": "A town-centre result is not a facility location. A bounding box is not a positional-accuracy measure.",
+ "lookups": [
+  {
+   "query": "Lahad Datu BESS",
+   "retrieved": "2026-12-20",
+   "results": [],
+   "outcome": "NOT USED: no result returned"
+  },
+  {
+   "query": "Lahad Datu battery energy storage system",
+   "retrieved": "2026-12-20",
+   "results": [],
+   "outcome": "NOT USED: no result returned"
+  },
+  {
+   "query": "Upper Padas",
+   "retrieved": "2026-12-20",
+   "results": [],
+   "outcome": "NOT USED: no result returned"
+  },
+  {
+   "query": "Tawau",
+   "retrieved": "2026-12-20",
+   "results": [
+    {
+     "display_name": "Tawau, Bahagian Tawau, Sabah, 91007, Malaysia",
+     "osm_type": "node",
+     "osm_id": 676458200,
+     "category": "place",
+     "type": "city",
+     "lat": "4.2435206",
+     "lon": "117.8853310",
+     "boundingbox": [
+      "4.0835206",
+      "4.4035206",
+      "117.7253310",
+      "118.0453310"
+     ],
+     "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright"
+    },
+    {
+     "display_name": "Tawau, Bahagian Tawau, Sabah, Malaysia",
+     "osm_type": "relation",
+     "osm_id": 15974768,
+     "category": "boundary",
+     "type": "administrative",
+     "lat": "4.4336165",
+     "lon": "117.9794409",
+     "boundingbox": [
+      "4.2214633",
+      "4.6459535",
+      "117.6990960",
+      "118.3604188"
+     ],
+     "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright"
+    }
+   ],
+   "outcome": "USED: locality marker for the reported SSML Phase 1B endpoint (place=city node = town centre). Not a terminal site and not the OSM 132 kV 'Tawau' substation."
+  },
+  {
+   "query": "Mengalong",
+   "retrieved": "2026-12-20",
+   "results": [
+    {
+     "display_name": "Jalan Kuala Mengalong, Kampung Banting, Sindumin, Sipitang, Bahagian Pedalaman, Sabah, Malaysia",
+     "osm_type": "way",
+     "osm_id": 788779082,
+     "category": "highway",
+     "type": "unclassified",
+     "lat": "4.9902798",
+     "lon": "115.4760118",
+     "boundingbox": [
+      "4.9885874",
+      "4.9919722",
+      "115.4752591",
+      "115.4767644"
+     ],
+     "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright"
+    },
+    {
+     "display_name": "Jalan Tamau Pintasan Kampung Mengalong, Kg. Tamau, Kota Belud, Bahagian Pantai Barat, Sabah, Malaysia",
+     "osm_type": "way",
+     "osm_id": 397244501,
+     "category": "highway",
+     "type": "unclassified",
+     "lat": "6.4379032",
+     "lon": "116.4271188",
+     "boundingbox": [
+      "6.4282150",
+      "6.4439730",
+      "116.4107506",
+      "116.4408215"
+     ],
+     "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright"
+    },
+    {
+     "display_name": "Jalan Tamau Pintasan Kampung Mengalong, Kota Belud, Bahagian Pantai Barat, Sabah, Malaysia",
+     "osm_type": "way",
+     "osm_id": 1466166190,
+     "category": "highway",
+     "type": "unclassified",
+     "lat": "6.4361560",
+     "lon": "116.4385926",
+     "boundingbox": [
+      "6.4335417",
+      "6.4387698",
+      "116.4377048",
+      "116.4392187"
+     ],
+     "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright"
+    }
+   ],
+   "outcome": "NOT USED: results do not identify the facility or endpoint"
+  },
+  {
+   "query": "Upper Padas, Sabah",
+   "retrieved": "2026-12-20",
+   "results": [],
+   "outcome": "NOT USED: no result returned"
+  },
+  {
+   "query": "Padas Hulu",
+   "retrieved": "2026-12-20",
+   "results": [],
+   "outcome": "NOT USED: no result returned"
+  },
+  {
+   "query": "Stesen Penyimpanan Tenaga Bateri Lahad Datu",
+   "retrieved": "2026-12-20",
+   "results": [],
+   "outcome": "NOT USED: no result returned"
+  },
+  {
+   "query": "Upper Padas hydroelectric",
+   "retrieved": "2026-12-20",
+   "results": [],
+   "outcome": "NOT USED: no result returned"
+  }
+ ],
+ "omitted_records": [
+  {
+   "record": "Lahad Datu BESS map point",
+   "reason": "No Nominatim result identified the BESS or a defensible site (3 queries, 0 results). Not in OSM (0 of 528 power features). The operational fact (100 MW / 400 MWh, operational since August 2025, S28 printed p.89) stays in the documentation only."
+  },
+  {
+   "record": "SSML Upper Padas endpoint marker",
+   "reason": "No Nominatim result for 'Upper Padas', 'Upper Padas, Sabah', 'Padas Hulu' or 'Upper Padas hydroelectric' (0 results each)."
+  },
+  {
+   "record": "SSML Phase 1A and Phase 1B visual connectors",
+   "reason": "Each connector would need two defensible endpoint markers; Upper Padas is missing from both, so neither is drawn."
+  }
+ ]
+}
