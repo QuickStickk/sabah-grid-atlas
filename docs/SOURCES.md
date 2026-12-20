@@ -16,3 +16,7 @@ Log every source with its access date. Mark each fact as verified (primary or re
 - Reserve margin figures
 - SSML construction status and waypoints
 - Which sites, if any, are declared protected places under Act 298
+
+## OSM data sources (accessed 2026-12-20)
+- Geofabrik Malaysia-Singapore-Brunei extract `malaysia-singapore-brunei-261219.osm.pbf`, header timestamp 2026-12-19T21:20:56Z (user-supplied; checksum not compared). Licence ODbL 1.0.
+- OSM API, boundary-gap investigation (see `docs/boundary_gap_investigation.md`): `https://api.openstreetmap.org/api/0.6/way/1120240919/full.json` and `/history.json` (fetched via Firecrawl); `/way/1120240920/full.json`, `/way/1120240920/history.json`, `/relation/3879783.json`, `/relation/3879783/history.json` (fetched directly).
