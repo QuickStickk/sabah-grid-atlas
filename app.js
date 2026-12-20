@@ -12,6 +12,9 @@
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
   };
 
+  // Rendered documentation lives on GitHub (Pages would serve raw Markdown). Uses the main branch.
+  var DOCS_BASE = 'https://github.com/QuickStickk/sabah-grid-atlas/blob/main/';
+
   var COLORS = { c275: '#6a2c91', c132: '#0b5cad', c66: '#c25b00', cbuf: '#8a94a3', clab: '#12857a',
                  plant: '#b0391d', sub: '#1b2430' };
   var STATUS_LABEL = { Operational: 'Operational', Under_Construction: 'Under construction', Planned: 'Planned',
@@ -258,6 +261,7 @@
     if (id === null) { notice(''); if (state.selected) closeDrawer(true); return; }
     if (!Object.prototype.hasOwnProperty.call(state.byId, id)) {
       state.nextFit = undefined;
+      if (state.selected || !$('drawer').hidden) closeDrawer(true); // never leave the previous feature's details or highlight showing
       notice('Feature link not recognised: "' + id.slice(0, 60) + '". Showing the default map.');
       return;
     }
@@ -338,7 +342,7 @@
     var u = safeUrl(rec.source_url);
     var p = el('p', { class: 'note' });
     if (u) { p.appendChild(el('a', { href: u, target: '_blank', rel: 'noopener', text: 'Primary source for this record' })); p.appendChild(document.createTextNode(' \u00b7 ')); }
-    p.appendChild(el('a', { href: 'docs/SOURCES.md', target: '_blank', rel: 'noopener', text: 'Source register' }));
+    p.appendChild(el('a', { href: DOCS_BASE + 'docs/SOURCES.md', target: '_blank', rel: 'noopener', text: 'Source register' }));
     p.appendChild(document.createTextNode(' \u00b7 '));
     p.appendChild(el('a', { href: '#feature=' + encodeURIComponent(rec.id), text: 'Link to this feature' }));
     host.appendChild(p);
