@@ -60,6 +60,27 @@ python -m http.server 8000
 
 Plain HTML, CSS and JavaScript with no build step and no backend. It uses vendored [Leaflet](https://leafletjs.com/) 1.9.4 (`vendor/leaflet/`, BSD-2-Clause). All paths are relative, so it also works from a sub-path such as a GitHub Pages project site. It is intended for GitHub Pages but has **not been deployed yet**. The basemap is the standard OpenStreetMap tile service, requested only while someone views the map; the provider is set in one constant (`TILES` in `app.js`).
 
+## Browser tests
+
+`tests/browser_checks.js` is an optional developer check, not part of the site: the site has no build step and no runtime dependency. It needs **Node.js 18 or later** and **Playwright** (last run with Node 22 and Playwright 1.63.0; any recent Playwright with Chromium should work). Install it outside the repo (no `package.json` is added):
+
+```bash
+npm install -g playwright
+npx playwright install chromium
+```
+
+Start a local server from the repo root, then run the checks in a second terminal (the script runs at 1280 px and 375 px widths and writes screenshots to the optional second argument):
+
+```bash
+python3 -m http.server 8000
+```
+
+```bash
+NODE_PATH=$(npm root -g) node tests/browser_checks.js http://localhost:8000/ /tmp/atlas-shots
+```
+
+These automated tests **stub the OpenStreetMap tiles** with a flat grey image so they never hit the tile servers. They do **not** replace the separate real-tile test (a manual or one-off check that real OSM tiles load, with attribution visible, which was run once for the Phase 5 screenshots).
+
 ## Data and licensing
 
 - Code, documentation and diagrams: [MIT](LICENSE). Vendored Leaflet keeps its own licence (`vendor/leaflet/LICENSE`).

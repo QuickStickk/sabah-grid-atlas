@@ -83,11 +83,16 @@ fs.mkdirSync(SHOTS,{recursive:true});
   // valid -> invalid on the same page (hashchange), for a line (svg highlight) and a point (ring highlight)
   for (const [vid,kind] of [['osm-way-1573388797','line'],['osm-way-1285151074','point']]) {
     await load('#feature='+vid);
+    const layersBefore = await page.evaluate(()=>[...document.querySelectorAll('input[id^="chk-"]')].map(c=>c.id+':'+c.checked).join('|'));
     const before = await page.evaluate(()=>({drawer:!document.getElementById('drawer').hidden, rings:document.querySelectorAll('.hl-ring').length, paths:document.querySelectorAll('.leaflet-overlay-pane svg path').length}));
     ok(label+' valid '+kind+' link shows details + highlight', before.drawer && (kind==='point'?before.rings===1:before.paths>=1), JSON.stringify(before));
     await page.evaluate(()=>{location.hash='#feature=does-not-exist'}); await page.waitForTimeout(400);
     const after = await page.evaluate(()=>({drawer:!document.getElementById('drawer').hidden, body:document.getElementById('drawer-body').innerText.length, rings:document.querySelectorAll('.hl-ring').length, paths:document.querySelectorAll('.leaflet-overlay-pane svg path').length, notice:!document.getElementById('link-notice').hidden}));
     ok(label+' valid->invalid ('+kind+'): drawer closed, highlight removed, notice shown', !after.drawer && after.rings===0 && after.paths===0 && after.notice, JSON.stringify(after));
+    const noticeText = await page.locator('#link-notice').innerText();
+    ok(label+' invalid-link notice says not recognised and selection cleared', /not recognised/.test(noticeText) && /previous selection was cleared/.test(noticeText) && !/default map/.test(noticeText), noticeText);
+    const layersAfter = await page.evaluate(()=>[...document.querySelectorAll('input[id^="chk-"]')].map(c=>c.id+':'+c.checked).join('|'));
+    ok(label+' valid->invalid ('+kind+'): layer toggles unchanged', layersBefore===layersAfter && layersBefore.length>0, layersBefore===layersAfter?'':layersBefore+' => '+layersAfter);
     await page.evaluate(()=>{location.hash=''}); await page.waitForTimeout(300);
     ok(label+' notice clears when hash cleared', await page.locator('#link-notice').isHidden());
   }

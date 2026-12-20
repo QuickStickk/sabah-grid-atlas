@@ -262,7 +262,7 @@
     if (!Object.prototype.hasOwnProperty.call(state.byId, id)) {
       state.nextFit = undefined;
       if (state.selected || !$('drawer').hidden) closeDrawer(true); // never leave the previous feature's details or highlight showing
-      notice('Feature link not recognised: "' + id.slice(0, 60) + '". Showing the default map.');
+      notice('Feature link "' + id.slice(0, 60) + '" was not recognised, so the previous selection was cleared. Your layer choices are unchanged.');
       return;
     }
     notice('');
