@@ -3,6 +3,15 @@
 (function () {
   'use strict';
 
+  // Basemap configuration. The standard OSM raster tiles are requested only while a person views the map
+  // (Leaflet's normal on-demand loading). No prefetching, crawling, offline download, proxy or cache-busting.
+  // To use another provider, change this object only; keep its attribution visible.
+  var TILES = {
+    url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+    maxZoom: 18,
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+  };
+
   var COLORS = { c275: '#6a2c91', c132: '#0b5cad', c66: '#c25b00', cbuf: '#8a94a3', clab: '#12857a',
                  plant: '#b0391d', sub: '#1b2430' };
   var STATUS_LABEL = { Operational: 'Operational', Under_Construction: 'Under construction', Planned: 'Planned',
@@ -16,7 +25,6 @@
                      'Buffer zone outside Sabah (context only)', crosses_study_area_boundary: 'Crosses the Sabah boundary' };
 
   var state = { map: null, records: [], byId: {}, layers: {}, highlight: null, selected: null, joinFailures: 0, geoCount: 0 };
-  window.atlasDebug = state; // read-only inspection hook for tests
 
   function el(tag, attrs) {
     var n = document.createElement(tag);
@@ -89,9 +97,7 @@
     state.meta = cur;
 
     state.map = L.map('map', { zoomControl: true, minZoom: 5 }).setView([5.3, 117], 7);
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: 18, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-    }).addTo(state.map);
+    L.tileLayer(TILES.url, { maxZoom: TILES.maxZoom, attribution: TILES.attribution }).addTo(state.map);
     var canvas = L.canvas({ padding: 0.5, tolerance: 7 });
 
     Object.keys(cur.layers).forEach(function (id) {
@@ -146,6 +152,8 @@
     buildLayerPanel(); buildLegend(); updateStatus();
     setupSearch();
     L.control.scale({ imperial: false }).addTo(state.map);
+    window.addEventListener('hashchange', applyHash);
+    applyHash();
   }
 
   /* ---------- layers panel ---------- */
@@ -236,7 +244,29 @@
   function clearHighlight() {
     if (state.highlight) { state.map.removeLayer(state.highlight); state.highlight = null; }
   }
+  // select(): user action. Records the choice in the URL (#feature=<id>) so Back/Forward and links work;
+  // applyHash() then performs the display via show().
   function select(rec, opts) {
+    state.nextFit = !(opts && opts.fit === false);
+    var h = '#feature=' + encodeURIComponent(rec.id);
+    if (location.hash === h) { var f = state.nextFit; state.nextFit = undefined; show(rec, { fit: f }); }
+    else location.hash = h;
+  }
+  function notice(msg) { var n = $('link-notice'); n.textContent = msg || ''; n.hidden = !msg; }
+  function applyHash() {
+    var id = new URLSearchParams(location.hash.replace(/^#/, '')).get('feature');
+    if (id === null) { notice(''); if (state.selected) closeDrawer(true); return; }
+    if (!Object.prototype.hasOwnProperty.call(state.byId, id)) {
+      state.nextFit = undefined;
+      notice('Feature link not recognised: "' + id.slice(0, 60) + '". Showing the default map.');
+      return;
+    }
+    notice('');
+    var fit = state.nextFit === undefined ? true : state.nextFit; state.nextFit = undefined;
+    state.showTab('map');
+    show(state.byId[id], { fit: fit });
+  }
+  function show(rec, opts) {
     opts = opts || {};
     var l = state.layers[rec.layer];
     if (!l.on) setLayer(rec.layer, true);
@@ -309,10 +339,15 @@
     var p = el('p', { class: 'note' });
     if (u) { p.appendChild(el('a', { href: u, target: '_blank', rel: 'noopener', text: 'Primary source for this record' })); p.appendChild(document.createTextNode(' \u00b7 ')); }
     p.appendChild(el('a', { href: 'docs/SOURCES.md', target: '_blank', rel: 'noopener', text: 'Source register' }));
+    p.appendChild(document.createTextNode(' \u00b7 '));
+    p.appendChild(el('a', { href: '#feature=' + encodeURIComponent(rec.id), text: 'Link to this feature' }));
     host.appendChild(p);
     $('drawer').hidden = false; $('drawer').scrollTop = 0;
   }
-  function closeDrawer() { $('drawer').hidden = true; clearHighlight(); state.selected = null; }
+  function closeDrawer(fromHash) {
+    $('drawer').hidden = true; clearHighlight(); state.selected = null;
+    if (fromHash !== true && /(^#|&)feature=/.test(location.hash)) history.pushState(null, '', location.pathname + location.search);
+  }
 
   /* ---------- search ---------- */
   function setupSearch() {
@@ -347,17 +382,31 @@
     $('panel-toggle').addEventListener('click', function () {
       var open = $('sidebar').classList.toggle('open'); this.setAttribute('aria-expanded', String(open));
     });
-    $('drawer-close').addEventListener('click', closeDrawer);
-    function tab(which) {
-      ['map', 'explainer'].forEach(function (k) {
-        var on = k === which;
-        $('tab-' + k).classList.toggle('active', on); $('tab-' + k).setAttribute('aria-selected', String(on));
+    $('drawer-close').addEventListener('click', function () { closeDrawer(); });
+    var order = ['map', 'explainer'];
+    function tab(which, focus) {
+      order.forEach(function (k) {
+        var on = k === which, t = $('tab-' + k);
+        t.classList.toggle('active', on); t.setAttribute('aria-selected', String(on)); t.tabIndex = on ? 0 : -1;
         $('view-' + k).classList.toggle('active', on); $('view-' + k).hidden = !on;
       });
+      if (focus) $('tab-' + which).focus();
       if (which === 'map' && state.map) setTimeout(function () { state.map.invalidateSize(); }, 50);
     }
-    $('tab-map').addEventListener('click', function () { tab('map'); });
-    $('tab-explainer').addEventListener('click', function () { tab('explainer'); });
+    state.showTab = tab;
+    order.forEach(function (k, i) {
+      var t = $('tab-' + k);
+      t.addEventListener('click', function () { tab(k); });
+      t.addEventListener('keydown', function (e) {
+        var j = null;
+        if (e.key === 'ArrowRight') j = (i + 1) % order.length;
+        else if (e.key === 'ArrowLeft') j = (i - 1 + order.length) % order.length;
+        else if (e.key === 'Home') j = 0;
+        else if (e.key === 'End') j = order.length - 1;
+        if (j === null) return;
+        e.preventDefault(); tab(order[j], true);
+      });
+    });
   }
 
   /* ---------- Source-to-Socket explainer (schematic; content from docs/05-source-to-socket.md) ---------- */
