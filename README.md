@@ -62,14 +62,14 @@ Plain HTML, CSS and JavaScript with no build step and no backend. It uses vendor
 
 ## Browser tests
 
-`tests/browser_checks.js` is an optional developer check, not part of the site: the site has no build step and no runtime dependency. It needs **Node.js 18 or later** and **Playwright** (last run with Node 22 and Playwright 1.63.0; any recent Playwright with Chromium should work). Install it outside the repo (no `package.json` is added):
+`tests/browser_checks.js` is an optional developer check, not part of the site: the site has no build step and no runtime dependency. The tested versions are **Node.js 22.23.5** and **Playwright 1.63.0**; other versions are untested. Install Playwright outside the repo (no `package.json` is added), then the matching Chromium with the globally installed `playwright` command:
 
 ```bash
-npm install -g playwright
-npx playwright install chromium
+npm install -g playwright@1.63.0
+playwright install chromium
 ```
 
-Start a local server from the repo root, then run the checks in a second terminal (the script runs at 1280 px and 375 px widths and writes screenshots to the optional second argument):
+Start a local server from the repo root, then run the checks in a second terminal (the script runs at 1280 px and 375 px widths and writes screenshots to the optional second argument, prints a `SUMMARY: N passed, M failed` line, and exits 0 only if every check passed, otherwise 1):
 
 ```bash
 python3 -m http.server 8000

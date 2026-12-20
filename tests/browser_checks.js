@@ -132,5 +132,9 @@ fs.mkdirSync(SHOTS,{recursive:true});
   ok(label+' no failed or 4xx requests', bad.length===0, JSON.stringify(bad.slice(0,4)));
   await ctx.close();
  }
- console.log(out.join('\n')); await b.close();
-})();
+ console.log(out.join('\n'));
+ const failed=out.filter(l=>l.startsWith('FAIL ')).length, passed=out.filter(l=>l.startsWith('PASS ')).length;
+ console.log('\nSUMMARY: '+passed+' passed, '+failed+' failed');
+ await b.close();
+ if(failed>0) process.exitCode=1;
+})().catch(e=>{ console.error('Test run crashed:',e); process.exitCode=1; });
