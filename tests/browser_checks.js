@@ -17,9 +17,11 @@ const BASE = process.argv[2];
 const SHOTS = process.argv[3] || 'shots2';
 fs.mkdirSync(SHOTS,{recursive:true});
 (async()=>{
+ let b = null; const out=[];            // browser handle lives outside try so finally can always close it
+ try {
  const cur = await (await fetch(BASE+'data/curated_overlays.json')).json();
  const plottedPer = {}; cur.records.forEach(r=>{ if(r.osm_ref||r.geometry) plottedPer[r.layer]=(plottedPer[r.layer]||0)+1; });
- const b = await chromium.launch(); const out=[];
+ b = await chromium.launch();
  const ok=(n,c,x='')=>out.push((c?'PASS ':'FAIL ')+n+(x?' '+x:''));
  for (const [label,vp] of [['desktop',{width:1280,height:800}],['mobile',{width:375,height:740}]]) {
   const ctx = await b.newContext({viewport:vp, deviceScaleFactor: 1});
@@ -135,6 +137,12 @@ fs.mkdirSync(SHOTS,{recursive:true});
  console.log(out.join('\n'));
  const failed=out.filter(l=>l.startsWith('FAIL ')).length, passed=out.filter(l=>l.startsWith('PASS ')).length;
  console.log('\nSUMMARY: '+passed+' passed, '+failed+' failed');
- await b.close();
  if(failed>0) process.exitCode=1;
-})().catch(e=>{ console.error('Test run crashed:',e); process.exitCode=1; });
+ } catch(e) {
+  console.error('Test run crashed:',e); process.exitCode=1;
+  const f=out.filter(l=>l.startsWith('FAIL ')).length, p=out.filter(l=>l.startsWith('PASS ')).length;
+  console.log('\nSUMMARY (incomplete run): '+p+' passed, '+f+' failed');
+ } finally {
+  if (b) { try { await b.close(); } catch(e) { console.error('Browser cleanup failed:',e); process.exitCode=1; } }
+ }
+})().catch(e=>{ console.error('Fatal:',e); process.exitCode=1; });

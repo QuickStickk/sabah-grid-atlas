@@ -79,6 +79,21 @@ python3 -m http.server 8000
 NODE_PATH=$(npm root -g) node tests/browser_checks.js http://localhost:8000/ /tmp/atlas-shots
 ```
 
+**Windows PowerShell** equivalent (same global Playwright install, so no `package.json` is needed on either system; `npm install -g playwright@1.63.0` and `playwright install chromium` are the same commands). Terminal 1:
+
+```powershell
+py -m http.server 8000
+```
+
+Terminal 2:
+
+```powershell
+$env:NODE_PATH = (npm root -g)
+node tests/browser_checks.js http://localhost:8000/ "$env:TEMP\atlas-shots"
+```
+
+The Bash and PowerShell examples share the one global Playwright installation; `NODE_PATH` only tells Node where to find it.
+
 These automated tests **stub the OpenStreetMap tiles** with a flat grey image so they never hit the tile servers. They do **not** replace the separate real-tile test (a manual or one-off check that real OSM tiles load, with attribution visible, which was run once for the Phase 5 screenshots).
 
 ## Data and licensing
