@@ -1,6 +1,8 @@
 # Sabah boundary gap: ways 1120240919 and 1120240920
 
-Investigated 2026-12-20. Status of the dataset: **still marked INCOMPLETE** (see "Recommendation").
+Investigated 2026-12-20. Status of the dataset: `boundary_coverage_status` = **COMPLETE_WITH_ACCEPTED_EXCEPTION**
+(snapshot-specific; see "Outcome"). This is not a claim of overall completeness: `pbf_integrity_status` is UNVERIFIED and
+`osm_mapping_completeness` is UNKNOWN.
 
 ## What was missing
 The Geofabrik PBF (header timestamp 2026-12-19T21:20:56Z) contains Sabah relation 3879783 but not two

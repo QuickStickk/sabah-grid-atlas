@@ -1,6 +1,6 @@
 # Sabah Grid Atlas
 
-Interactive map and source-to-socket explainer of Sabah's electricity grid, from power plants to the 240 V wall socket. Built from OpenStreetMap and public ECoS/SESB reports. A dated static snapshot (December 2026).
+Interactive map and source-to-socket explainer of Sabah's electricity grid, from power plants to the household socket (nominal 230 V single-phase / 400 V three-phase). Built from OpenStreetMap and public ECoS/SESB reports. A dated static snapshot (December 2026).
 
 > **Disclaimer:** Educational visualization compiled from public ECoS/SESB reports and OpenStreetMap. Not official SESB engineering or survey GIS.
 
