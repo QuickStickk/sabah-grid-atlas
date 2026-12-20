@@ -286,7 +286,8 @@ def supplemental():
         "source_url": S25_URL,
         "geometry": None,
         "endpoints": {"start": None, "end_record_id": "supp-ssml-tawau-locality"},
-        "note": "No alignment or waypoints are established. Do not combine with Phase 1A into a continuous 330 km line.",
+        "note": ("Endpoint disagreement: the 30 Nov 2026 report (S25) says Phase 1B ends at Tawau; the 28 Jun 2026 column (S06) says PMU Kalumpang. "
+                 "No alignment or waypoints are established. Do not combine with Phase 1A into a continuous 330 km line."),
     }
     return [tawau, ssml_1a, ssml_1b]
 
