@@ -617,9 +617,10 @@ def read_pbf(path, location_index="flex_mem"):
             "boundary_member_ways_absent_from_file": 0,
             "power_relation_member_ways_absent_or_skipped": 0,
             "skipped_power_ways": [],          # [{osm_ref, power, voltage, name, partial_points}]
-            "boundary_gaps": []}               # [{region, relation_id, ...}] filled below
+            "boundary_gaps": [],               # [{region, relation_id, absent_way_ids, ...}] filled below
+            "region_relation_versions": {}}
     # Pass A: relations only -> power relations + region boundary relations.
-    rels, candidates, need_ways = {}, [], set()
+    rels, candidates, need_ways, rel_versions = {}, [], set(), {}
     for r in osmium.FileProcessor(str(path), osmium.osm.RELATION):
         tg = tags_dict(r)
         region, how = region_of(tg)
@@ -628,6 +629,8 @@ def read_pbf(path, location_index="flex_mem"):
             rels[r.id] = (tg, members, region)
             if region:
                 candidates.append((region, how, r.id))
+                ts = r.timestamp.strftime("%Y-%m-%dT%H:%M:%SZ") if r.timestamp else None
+                rel_versions[r.id] = {"version": r.version, "timestamp": ts}
             need_ways.update(ref for typ, ref, _ in members if typ == "w")
     # Pass B: nodes + ways, with node locations resolved.
     elements, way_geom, way_bad = [], {}, {}
@@ -668,7 +671,7 @@ def read_pbf(path, location_index="flex_mem"):
             elements.append({"type": "way", "id": o.id, "tags": tags_dict(o), "geometry": geom})
     boundary = []
     for rid, (tg, members, region) in rels.items():
-        mem, absent, bad = [], 0, 0
+        mem, absent, bad, absent_ids, bad_ids = [], 0, 0, [], []
         for typ, ref, role in members:
             if typ != "w":
                 continue
@@ -676,24 +679,30 @@ def read_pbf(path, location_index="flex_mem"):
                 mem.append({"type": "way", "role": role, "geometry": way_geom[ref]})
             elif ref in way_bad:
                 bad += 1
+                bad_ids.append(ref)
             else:
                 absent += 1
+                absent_ids.append(ref)
         el = {"type": "relation", "id": rid, "tags": tg, "members": mem}
         if region:
             boundary.append(el)
             gaps["boundary_member_ways_skipped_missing_nodes"] += bad
             gaps["boundary_member_ways_absent_from_file"] += absent
+            gaps["region_relation_versions"][rid] = rel_versions.get(rid)
             if bad or absent:
                 gaps["boundary_gaps"].append({"region": region, "relation_id": rid,
                                               "member_ways_skipped_missing_nodes": bad,
-                                              "member_ways_absent_from_file": absent})
+                                              "member_ways_absent_from_file": absent,
+                                              "absent_way_ids": sorted(absent_ids),
+                                              "skipped_way_ids": sorted(bad_ids),
+                                              "relation_version": rel_versions.get(rid)})
         if tg.get("power") in POWER_VALUES:
             gaps["power_relation_member_ways_absent_or_skipped"] += bad + absent
             elements.append(el)
     return elements, boundary, candidates, gaps
 
 
-def assess_completeness(gaps, area):
+def assess_completeness(gaps, area, accepted_relation_ids=frozenset()):
     """Turn raw gap counts into an explicit verdict. A skipped power way counts as
     'near the study area' if any of its resolved nodes lies in the clip zone (a way with
     no resolved nodes cannot be placed and is counted as unlocatable)."""
@@ -705,8 +714,9 @@ def assess_completeness(gaps, area):
             continue
         if any(area.clip_hv.covers(Point(p["lon"], p["lat"])) for p in pts):
             near.append(w)
-    study_bad = [g for g in gaps["boundary_gaps"] if g["region"] in REGIONS]
-    ctx_bad = [g for g in gaps["boundary_gaps"] if g["region"] in CONTEXT_REGIONS]
+    open_gaps = [g for g in gaps["boundary_gaps"] if g["relation_id"] not in accepted_relation_ids]
+    study_bad = [g for g in open_gaps if g["region"] in REGIONS]
+    ctx_bad = [g for g in open_gaps if g["region"] in CONTEXT_REGIONS]
     reasons = []
     if study_bad:
         reasons.append(f"Sabah/Labuan boundary members missing: {study_bad}")
@@ -725,6 +735,140 @@ def assess_completeness(gaps, area):
             "skipped_power_ways_unlocatable": unlocatable,
             "note": "Only describes gaps inside this PBF. Features missing from OSM itself, or outside "
                     "the Geofabrik extract polygon, cannot be detected here."}
+
+
+# ---------------------------------------------------------------------------------------
+# Accepted boundary exceptions. An entry says: "for THIS exact PBF snapshot, these exact
+# boundary member ways are absent from the extract, they were investigated (see docs/
+# boundary_gap_investigation.md) and shown not to affect the study area". It is never a
+# general waiver: evaluate_boundary_exceptions() rejects it unless the PBF hash, header
+# timestamp, relation version and the exact set of absent ways all match, AND the user
+# opted in with --accepted-absent-boundary-ways. Any other extract needs a fresh investigation.
+# ---------------------------------------------------------------------------------------
+ACCEPTED_BOUNDARY_EXCEPTIONS = [{
+    "exception_id": "sabah-3879783-offshore-ring-2026-12-19",
+    "relation_id": 3879783,
+    "relation_name": "Sabah",
+    "absent_way_ids": [1120240919, 1120240920],
+    "applies_to_snapshot": {
+        "pbf_file": "malaysia-singapore-brunei-261219.osm.pbf",
+        "pbf_sha256": "b3e1ac357f244b9e90b59fbb63886bd958233bd6b747b3ae3d6a45bcffbcb753",
+        "pbf_header_timestamp": "2026-12-19T21:20:56Z",
+        "relation_version": 55,
+    },
+    "investigated_osm_versions": {
+        "relation/3879783": {"version": 55, "timestamp": "2026-05-23T10:50:22Z", "members": 48},
+        "way/1120240919": {"version": 5, "timestamp": "2026-05-23T10:50:22Z", "nodes": 1277,
+                           "bbox_lon_lat": [114.1928, 7.5352, 115.0009, 8.3801]},
+        "way/1120240920": {"version": 1, "timestamp": "2022-12-08T02:39:35Z", "nodes": 1988,
+                           "bbox_lon_lat": [113.5902, 7.1782, 114.6381, 8.3689]},
+        "common_tags": {"boundary": "administrative", "admin_level": "2", "border_type": "territorial",
+                        "maritime": "yes"},
+    },
+    "source_urls": [
+        "https://api.openstreetmap.org/api/0.6/way/1120240919/full.json",
+        "https://api.openstreetmap.org/api/0.6/way/1120240919/history.json",
+        "https://api.openstreetmap.org/api/0.6/way/1120240920/full.json",
+        "https://api.openstreetmap.org/api/0.6/way/1120240920/history.json",
+        "https://api.openstreetmap.org/api/0.6/relation/3879783.json",
+        "https://api.openstreetmap.org/api/0.6/relation/3879783/history.json"],
+    "investigated_utc": "2026-12-20",
+    "evidence_doc": "docs/boundary_gap_investigation.md",
+    "finding": "The two ways join end to end into one closed ring: a SEPARATE OFFSHORE OUTER RING in the "
+               "OSM administrative relation. This is a statement about how OSM models the relation, not a "
+               "confirmation of legal Sabah territory, and whether the ring encloses any land was not established.",
+    "ring_area_km2_approx": 10050,
+    "min_distance_to_main_polygon_km_approx": 175,
+    "intersects_5km_study_buffer": False,
+    "pbf_nodes_inside_ring_bbox": 0,
+    "feature_comparison_38_vs_40_ways": {
+        "extracted_features_with_38_way_polygon": 290, "extracted_features_with_40_way_polygon": 290,
+        "features_added_or_removed": 0, "features_with_changed_label_km_or_geometry": 0,
+        "sabah_sarawak_shared_border_km": {"38_ways": 177.1, "40_ways": 177.1},
+        "tie_context_way": {"osm_ref": "way/1573388797", "tie_km_in_sarawak": 18.0, "changed": False},
+        "sabah_polygon_area_km2_incl_territorial_sea": {"38_ways": 120339, "40_ways": 130389}},
+    "limits": ["Only features present in the extract were compared; the extract has no data inside the ring, so "
+               "any power feature mapped there cannot be assessed.",
+               "OSM API data was read on 2026-12-20; all versions seen predate the PBF timestamp."],
+}]
+
+
+def evaluate_boundary_exceptions(gaps, accepted_way_ids, snapshot, registry=None):
+    """Decide, per boundary gap, whether an investigated exception applies.
+    snapshot: {'pbf_sha256', 'pbf_header_timestamp', 'pbf_file'}.
+    Returns {'status': COMPLETE | COMPLETE_WITH_ACCEPTED_EXCEPTION | INCOMPLETE,
+             'accepted': [applied records], 'rejected': [{gap, reasons}],
+             'accepted_relation_ids': set, 'errors': [str]}.
+    Nothing is accepted unless every condition holds; a mismatch means 'investigate again'."""
+    registry = ACCEPTED_BOUNDARY_EXCEPTIONS if registry is None else registry
+    accepted_way_ids = set(accepted_way_ids or ())
+    out = {"accepted": [], "rejected": [], "accepted_relation_ids": set(), "errors": []}
+    known = {w for e in registry for w in e["absent_way_ids"]}
+    unknown = sorted(accepted_way_ids - known)
+    if unknown:
+        out["errors"].append(f"--accepted-absent-boundary-ways includes way id(s) {unknown} that were never "
+                             "investigated; only investigated ways can be accepted")
+    for gap in gaps["boundary_gaps"]:
+        reasons = []
+        entry = next((e for e in registry if e["relation_id"] == gap["relation_id"]), None)
+        absent = sorted(gap.get("absent_way_ids", []))
+        if gap.get("member_ways_skipped_missing_nodes"):
+            reasons.append(f"{gap['member_ways_skipped_missing_nodes']} member way(s) present but with missing "
+                           f"nodes {gap.get('skipped_way_ids')}: never acceptable")
+        if entry is None:
+            reasons.append(f"no investigated exception exists for relation {gap['relation_id']}")
+        else:
+            if absent != sorted(entry["absent_way_ids"]):
+                reasons.append(f"absent member ways {absent} differ from the investigated set "
+                               f"{sorted(entry['absent_way_ids'])}")
+            if not set(absent) <= accepted_way_ids:
+                reasons.append("not opted in: pass --accepted-absent-boundary-ways with exactly these way ids")
+            snap = entry["applies_to_snapshot"]
+            if snapshot.get("pbf_sha256") != snap["pbf_sha256"]:
+                reasons.append("PBF SHA-256 differs from the investigated snapshot")
+            if snapshot.get("pbf_header_timestamp") != snap["pbf_header_timestamp"]:
+                reasons.append(f"PBF header timestamp {snapshot.get('pbf_header_timestamp')} differs from "
+                               f"investigated {snap['pbf_header_timestamp']}")
+            rv = (gap.get("relation_version") or {}).get("version")
+            if rv != snap["relation_version"]:
+                reasons.append(f"relation {gap['relation_id']} version {rv} differs from investigated "
+                               f"{snap['relation_version']}")
+        if reasons:
+            out["rejected"].append({"relation_id": gap["relation_id"], "region": gap["region"],
+                                    "absent_way_ids": absent, "reasons": reasons + (
+                                        ["a fresh investigation is required"] if entry else [])})
+        else:
+            out["accepted"].append({**entry, "validated_against_this_run": {
+                "pbf_sha256_matches": True, "pbf_header_timestamp_matches": True,
+                "relation_version_matches": True, "absent_way_set_matches_exactly": True,
+                "user_opted_in": True, "pbf_file_in_this_run": snapshot.get("pbf_file")}})
+            out["accepted_relation_ids"].add(gap["relation_id"])
+    if out["errors"] or out["rejected"]:
+        out["status"] = "INCOMPLETE"
+    else:
+        out["status"] = "COMPLETE_WITH_ACCEPTED_EXCEPTION" if out["accepted"] else "COMPLETE"
+    return out
+
+
+COVERAGE_LIMITS = [
+    "Infrastructure outside the Geofabrik extract coverage cannot be assessed.",
+    "OSM mapping completeness relative to the real grid is UNKNOWN; counts describe what OSM contains.",
+    "Boundary status concerns the administrative polygons used for clipping, not geographic or legal "
+    "completeness of Sabah's territory."]
+
+
+def coverage_statuses(decision, completeness, integrity):
+    """The four separate completeness fields. They answer different questions and must not be merged."""
+    boundary = decision["status"]
+    if boundary == "INCOMPLETE" or completeness["status"] == "INCOMPLETE":
+        extraction = "INCOMPLETE"
+    else:
+        extraction = "COMPLETE_WITHIN_SOURCE_COVERAGE"
+    return {"boundary_coverage_status": boundary,
+            "extraction_coverage_status": extraction,
+            "pbf_integrity_status": "MD5_VERIFIED" if str(integrity.get("integrity", "")).startswith("MD5_VERIFIED")
+            else "UNVERIFIED",
+            "osm_mapping_completeness": "UNKNOWN"}
 
 
 class DownloadError(RuntimeError):
@@ -891,6 +1035,13 @@ def load_integrity(pbf):
             "note": "file was not fetched by this script; no published checksum was compared"}
 
 
+def shown(path):
+    try:
+        return str(Path(path).relative_to(ROOT))
+    except ValueError:
+        return str(path)
+
+
 def banner(lines, char="!"):
     w = max(len(x) for x in lines) + 6
     return "\n".join([char * w] + [f"{char*2} {x}" for x in lines] + [char * w])
@@ -911,10 +1062,17 @@ def main():
                          "ONLY these ways get the tie extension (a specifically identified corridor)")
     ap.add_argument("--allow-incomplete-boundary", action="store_true",
                     help="continue even if a Sabah/Labuan boundary member way is missing (NOT recommended)")
+    ap.add_argument("--accepted-absent-boundary-ways", default="",
+                    help="comma-separated way ids of boundary members that are absent from the PBF and "
+                         "were specifically investigated (see ACCEPTED_BOUNDARY_EXCEPTIONS). Accepted ONLY "
+                         "for the exact PBF hash/timestamp/relation version investigated; never general.")
     ap.add_argument("--report", type=Path, default=ROOT / "data" / "extraction_report.json")
     ap.add_argument("--endpoint", default=OVERPASS_DEFAULT)
     args = ap.parse_args()
     tie_ids = {int(x) for x in args.tie_way_ids.split(",") if x.strip()}
+    accepted_ways = {int(x) for x in args.accepted_absent_boundary_ways.split(",") if x.strip()}
+    decision = {"status": "NOT_ASSESSED", "accepted": [], "rejected": [], "accepted_relation_ids": set(),
+                "errors": []}
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     provenance, timings, gaps = {"fetched_or_processed_utc": stamp}, {}, None
 
@@ -946,11 +1104,22 @@ def main():
         timings["read_pbf_s"] = round(_t.perf_counter() - tt, 1)
         picks = choose_region_relations(cands)
         raws, core_label = {"core": {"elements": elements}, "buffer": {"elements": []}}, "pbf_extract"
-        study_bad = [g for g in gaps["boundary_gaps"] if g["region"] in REGIONS]
-        if study_bad and not args.allow_incomplete_boundary:
-            raise SystemExit(banner([f"ABORT: Sabah/Labuan boundary members missing: {study_bad}",
-                                     "The study polygon would be wrong. Use a complete extract, or "
-                                     "--allow-incomplete-boundary to proceed knowingly."]))
+        decision = evaluate_boundary_exceptions(gaps, accepted_ways, {
+            "pbf_sha256": sha, "pbf_header_timestamp": hdr["osmosis_replication_timestamp"],
+            "pbf_file": args.pbf.name})
+        for acc in decision["accepted"]:
+            print(banner([f"ACCEPTED BOUNDARY EXCEPTION {acc['exception_id']}",
+                          f"relation {acc['relation_id']}: absent ways {acc['absent_way_ids']} = a separate "
+                          "offshore outer ring (see " + acc["evidence_doc"] + ")",
+                          "Snapshot-specific. Does not mean the extract is complete outside its coverage."], "*"),
+                  file=sys.stderr)
+        open_study = [r for r in decision["rejected"] if r["region"] in REGIONS]
+        if (open_study or decision["errors"]) and not args.allow_incomplete_boundary:
+            raise SystemExit(banner(
+                ["ABORT: Sabah/Labuan boundary members missing and no valid accepted exception applies"]
+                + [f"relation {r['relation_id']} ({r['region']}): absent {r['absent_way_ids']}: "
+                   + "; ".join(r["reasons"]) for r in open_study] + decision["errors"]
+                + ["Use a complete extract, investigate afresh, or --allow-incomplete-boundary (NOT recommended)."]))
     else:
         picks, boundary_els, core, buf = overpass_raws(args.endpoint)
         raws, core_label = {"core": core, "buffer": buf}, "core_query"
@@ -978,14 +1147,24 @@ def main():
     tt = _t.perf_counter()
     features, rep = build_dataset(raws, area, core_label)
     timings["filter_clip_s"] = round(_t.perf_counter() - tt, 1)
-    completeness = assess_completeness(gaps, area) if gaps else {"status": "NOT_ASSESSED_OVERPASS_SOURCE"}
+    completeness = (assess_completeness(gaps, area, decision["accepted_relation_ids"]) if gaps
+                    else {"status": "NOT_ASSESSED_OVERPASS_SOURCE"})
+    if gaps:
+        statuses = coverage_statuses(decision, completeness, provenance["pbf_integrity"])
+    else:
+        statuses = {k: "NOT_ASSESSED" for k in ("boundary_coverage_status", "extraction_coverage_status",
+                                                "pbf_integrity_status")}
+        statuses["osm_mapping_completeness"] = "UNKNOWN"
     timings["total_s"] = round(_t.perf_counter() - t0, 1)
     perf = {"peak_rss_mb": round(peak_rss_mb()), "timings_s": timings, "location_index": args.location_index}
 
     meta = {**provenance, "license": "ODbL 1.0", "attribution": "(c) OpenStreetMap contributors",
             "regions": {k: {"relation_id": i["relation_id"], "matched_by": i["matched_by"]}
                         for k, i in infos.items()},
-            "extraction_completeness": completeness["status"], "performance": perf,
+            **statuses, "coverage_limits": COVERAGE_LIMITS,
+            "accepted_boundary_exceptions": [{k: e[k] for k in ("exception_id", "relation_id", "absent_way_ids",
+                                                                 "evidence_doc")} for e in decision["accepted"]],
+            "performance": perf,
             "scope": f"Sabah + W.P. Labuan admin_level=4 boundaries + {BUFFER_KM:g} km buffer. Separately, "
                      f">={TIE_KV:g} kV ways that cross from Sabah into Sarawak are kept inside Sarawak up to "
                      f"{TIE_BUFFER_KM:g} km of the Sabah-Sarawak border as tie context only (never around Labuan, "
@@ -1012,6 +1191,10 @@ def main():
                                for k in sorted(rep["ways"], key=lambda k: (-k[0], k[1]))],
              "tie_context_ways": rep["tie_candidates"], "pbf_gaps": {k: v for k, v in (gaps or {}).items()
                                                                        if k != "skipped_power_ways"},
+             "coverage_statuses": statuses, "coverage_limits": COVERAGE_LIMITS,
+             "accepted_boundary_exceptions": decision["accepted"],
+             "rejected_boundary_exceptions": decision["rejected"],
+             "boundary_exception_errors": decision["errors"],
              "completeness": completeness, "boundaries": infos}
     args.report.write_text(json.dumps(audit, indent=1, default=str))
 
@@ -1022,6 +1205,13 @@ def main():
         print(f"  {c}")
     if not rep["tie_candidates"]:
         print("  (none found)")
+    print("\nCOMPLETENESS FIELDS (separate questions, never merge them):")
+    for k, v in statuses.items():
+        print(f"  {k}: {v}")
+    for acc in decision["accepted"]:
+        print(f"  accepted exception: {acc['exception_id']} -> {acc['finding']}")
+    for lim in COVERAGE_LIMITS:
+        print(f"  LIMIT: {lim}")
     print("\nEXTRACTION COMPLETENESS (gaps inside the PBF):")
     if gaps:
         print({k: v for k, v in gaps.items() if k not in ("skipped_power_ways", "boundary_gaps")})
@@ -1029,11 +1219,11 @@ def main():
     print(f"  verdict: {completeness['status']}")
     for r in completeness.get("reasons", []):
         print(f"   - {r}")
-    if completeness["status"] == "INCOMPLETE":
+    if statuses["extraction_coverage_status"] == "INCOMPLETE":
         print(banner(["EXTRACTION INCOMPLETE - do not present this dataset as complete"]), file=sys.stderr)
     print(f"\nperformance: peak RSS {perf['peak_rss_mb']} MB; timings {timings}")
     print(f"\nfeatures written: {dict(kinds)} total={len(features)}")
-    print(f"output: {OUT.relative_to(ROOT)} = {size_mb:.2f} MB; audit report: {args.report.relative_to(ROOT)}")
+    print(f"output: {shown(OUT)} = {size_mb:.2f} MB; audit report: {shown(args.report)}")
     if size_mb > 2:
         print("WARNING: over the ~2 MB target; raise SIMPLIFY_DEG or tighten filters")
     probes = ["Sepangar", "Kimanis", "Segaliud", "Kolopis", "Lahad Datu", "Sandakan", "Tawau", "Tenom",

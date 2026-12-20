@@ -5,6 +5,7 @@ OSM dataset, and passing them does not validate any extraction result.
 Run from repo root:  python3 -I scripts/test_fetch_osm_grid.py
 """
 import contextlib
+import copy
 import hashlib
 import io
 import json
@@ -394,7 +395,8 @@ def write_pbf(path, build, header_ts="2026-12-01T00:00:00Z"):
         return ids + [ids[0]]
 
     build(add_node, lambda i, nodes, tags=None: w.add_way(mutable.Way(id=i, nodes=nodes, tags=tags or {})),
-          lambda i, members, tags: w.add_relation(mutable.Relation(id=i, members=members, tags=tags)), sq)
+          lambda i, members, tags, version=None: w.add_relation(mutable.Relation(
+              id=i, members=members, tags=tags, **({"version": version} if version else {}))), sq)
     w.close()
 
 
@@ -524,6 +526,201 @@ class PbfGaps(unittest.TestCase):
             f.main()
         self.assertIn("ABORT", str(cm.exception))
         self.assertIn("UNVERIFIED", err.getvalue())              # unrecorded provenance flagged loudly
+
+
+REAL = f.ACCEPTED_BOUNDARY_EXCEPTIONS[0]
+SNAP = {"pbf_sha256": REAL["applies_to_snapshot"]["pbf_sha256"],
+        "pbf_header_timestamp": REAL["applies_to_snapshot"]["pbf_header_timestamp"],
+        "pbf_file": REAL["applies_to_snapshot"]["pbf_file"]}
+
+
+def gap(absent=(1120240919, 1120240920), rel=3879783, version=55, skipped=0, region="sabah"):
+    return {"boundary_gaps": [{"region": region, "relation_id": rel,
+                               "member_ways_skipped_missing_nodes": skipped,
+                               "member_ways_absent_from_file": len(absent), "absent_way_ids": sorted(absent),
+                               "skipped_way_ids": [], "relation_version": {"version": version, "timestamp": "x"}}]}
+
+
+BOTH = {1120240919, 1120240920}
+
+
+class BoundaryExceptions(unittest.TestCase):
+    def test_registry_is_exactly_the_investigated_case(self):
+        self.assertEqual(len(f.ACCEPTED_BOUNDARY_EXCEPTIONS), 1)
+        self.assertEqual((REAL["relation_id"], sorted(REAL["absent_way_ids"])), (3879783, [1120240919, 1120240920]))
+        self.assertEqual(REAL["applies_to_snapshot"]["relation_version"], 55)
+
+    def test_both_accepted_ways_missing_is_accepted(self):
+        d = f.evaluate_boundary_exceptions(gap(), BOTH, SNAP)
+        self.assertEqual(d["status"], "COMPLETE_WITH_ACCEPTED_EXCEPTION")
+        self.assertEqual(d["accepted_relation_ids"], {3879783})
+        v = d["accepted"][0]["validated_against_this_run"]
+        self.assertTrue(all(v[k] for k in ("pbf_sha256_matches", "pbf_header_timestamp_matches",
+                                           "relation_version_matches", "absent_way_set_matches_exactly",
+                                           "user_opted_in")))
+
+    def test_no_gaps_is_plain_complete(self):
+        self.assertEqual(f.evaluate_boundary_exceptions({"boundary_gaps": []}, set(), SNAP)["status"], "COMPLETE")
+
+    def test_not_opted_in_is_rejected(self):
+        d = f.evaluate_boundary_exceptions(gap(), set(), SNAP)
+        self.assertEqual(d["status"], "INCOMPLETE")
+        self.assertIn("not opted in", " ".join(d["rejected"][0]["reasons"]))
+
+    def test_unexpected_third_missing_way_is_rejected(self):
+        d = f.evaluate_boundary_exceptions(gap(absent=BOTH | {1120240921}), BOTH | {1120240921}, SNAP)
+        self.assertEqual(d["status"], "INCOMPLETE")
+        self.assertTrue(any("never investigated" in e for e in d["errors"]))     # user cannot opt in a new id
+        self.assertTrue(any("differ from the investigated set" in r for r in d["rejected"][0]["reasons"]))
+        d2 = f.evaluate_boundary_exceptions(gap(absent=BOTH | {1120240921}), BOTH, SNAP)  # opt-in only the two
+        self.assertEqual(d2["status"], "INCOMPLETE")
+        self.assertEqual(d2["accepted"], [])
+
+    def test_only_one_of_the_accepted_ways_missing_is_rejected(self):
+        d = f.evaluate_boundary_exceptions(gap(absent={1120240919}), BOTH, SNAP)
+        self.assertEqual(d["status"], "INCOMPLETE")
+        self.assertIn("differ from the investigated set", " ".join(d["rejected"][0]["reasons"]))
+        self.assertIn("fresh investigation", " ".join(d["rejected"][0]["reasons"]))
+
+    def test_different_relation_version_is_rejected(self):
+        d = f.evaluate_boundary_exceptions(gap(version=56), BOTH, SNAP)
+        self.assertEqual(d["status"], "INCOMPLETE")
+        self.assertIn("version 56 differs from investigated 55", " ".join(d["rejected"][0]["reasons"]))
+
+    def test_different_pbf_timestamp_or_hash_is_rejected(self):
+        d = f.evaluate_boundary_exceptions(gap(), BOTH, {**SNAP, "pbf_header_timestamp": "2026-12-20T00:00:00Z"})
+        self.assertEqual(d["status"], "INCOMPLETE")
+        self.assertIn("header timestamp", " ".join(d["rejected"][0]["reasons"]))
+        d = f.evaluate_boundary_exceptions(gap(), BOTH, {**SNAP, "pbf_sha256": "0" * 64})
+        self.assertEqual(d["status"], "INCOMPLETE")
+        self.assertIn("SHA-256 differs", " ".join(d["rejected"][0]["reasons"]))
+        # a renamed file with the SAME hash/timestamp is still the same snapshot
+        self.assertEqual(f.evaluate_boundary_exceptions(gap(), BOTH, {**SNAP, "pbf_file": "renamed.pbf"})["status"],
+                         "COMPLETE_WITH_ACCEPTED_EXCEPTION")
+
+    def test_other_relation_or_skipped_nodes_never_accepted(self):
+        d = f.evaluate_boundary_exceptions(gap(rel=4521286, region="labuan"), BOTH, SNAP)
+        self.assertEqual(d["status"], "INCOMPLETE")
+        self.assertIn("no investigated exception exists", " ".join(d["rejected"][0]["reasons"]))
+        d = f.evaluate_boundary_exceptions(gap(skipped=1), BOTH, SNAP)
+        self.assertEqual(d["status"], "INCOMPLETE")
+        self.assertIn("never acceptable", " ".join(d["rejected"][0]["reasons"]))
+
+    def test_four_separate_status_fields(self):
+        acc = f.evaluate_boundary_exceptions(gap(), BOTH, SNAP)
+        st = f.coverage_statuses(acc, {"status": "NO_GAPS_DETECTED_IN_EXTRACT"},
+                                 {"integrity": "UNVERIFIED_NO_DOWNLOAD_RECORD"})
+        self.assertEqual(st, {"boundary_coverage_status": "COMPLETE_WITH_ACCEPTED_EXCEPTION",
+                              "extraction_coverage_status": "COMPLETE_WITHIN_SOURCE_COVERAGE",
+                              "pbf_integrity_status": "UNVERIFIED", "osm_mapping_completeness": "UNKNOWN"})
+        rej = f.evaluate_boundary_exceptions(gap(version=56), BOTH, SNAP)
+        self.assertEqual(f.coverage_statuses(rej, {"status": "NO_GAPS_DETECTED_IN_EXTRACT"},
+                                             {"integrity": "MD5_VERIFIED"})["extraction_coverage_status"], "INCOMPLETE")
+        self.assertEqual(f.coverage_statuses(acc, {"status": "NO_GAPS_DETECTED_IN_EXTRACT"},
+                                             {"integrity": "MD5_VERIFIED"})["pbf_integrity_status"], "MD5_VERIFIED")
+
+    def test_accepted_relation_is_not_reported_as_incomplete_but_other_gaps_still_are(self):
+        g = {**gap(), "skipped_power_ways": [], "power_relation_member_ways_absent_or_skipped": 0}
+        area = f.Area({"sabah": SABAH, "labuan": LABUAN})
+        self.assertEqual(f.assess_completeness(g, area, {3879783})["status"], "NO_GAPS_DETECTED_IN_EXTRACT")
+        self.assertEqual(f.assess_completeness(g, area)["status"], "INCOMPLETE")
+        g["power_relation_member_ways_absent_or_skipped"] = 2
+        self.assertEqual(f.assess_completeness(g, area, {3879783})["status"], "INCOMPLETE")
+
+
+class ExceptionEndToEnd(unittest.TestCase):
+    """Real main() on a synthetic PBF whose Sabah relation lacks two ways (901, 902)."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.TemporaryDirectory()
+        cls.dir = Path(cls.tmp.name)
+        cls.path = cls.dir / "exc.osm.pbf"
+
+        def build(node, way, rel, sq):
+            sabah, labuan, sarawak = sq(116, 5, 117, 6), sq(115.1, 5.2, 115.3, 5.4), sq(117, 4, 119, 6.5)
+            for wid, ring in ((1, sabah), (3, labuan), (7, sarawak)):
+                way(wid, ring)
+            way(6, [node(116.6, 5.8), node(117.3, 5.8)], {"power": "line", "voltage": "275000", "name": "Tie"})
+            rel(10, [("w", 1, "outer"), ("w", 901, "outer"), ("w", 902, "outer")],
+                {**BOUNDARY, "name": "Sabah", "ISO3166-2": "MY-12"}, version=7)
+            rel(11, [("w", 3, "outer")], {**BOUNDARY, "name": "Labuan", "ISO3166-2": "MY-15"})
+            rel(13, [("w", 7, "outer")], {**BOUNDARY, "name": "Sarawak", "ISO3166-2": "MY-13"})
+        write_pbf(cls.path, build)
+        cls.sha = f.sha256(cls.path)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.tmp.cleanup()
+
+    def entry(self, **over):
+        e = copy.deepcopy(REAL)
+        e.update(relation_id=10, absent_way_ids=[901, 902])
+        e["applies_to_snapshot"].update(pbf_file="exc.osm.pbf", pbf_sha256=self.sha,
+                                        pbf_header_timestamp="2026-12-01T00:00:00Z", relation_version=7)
+        for k, v in over.items():
+            e["applies_to_snapshot"][k] = v
+        return e
+
+    def run_main(self, args, entry):
+        argv = ["fetch_osm_grid.py", "--pbf", str(self.path), "--report", str(self.dir / "report.json")] + args
+        out, err = io.StringIO(), io.StringIO()
+        with mock.patch.object(sys, "argv", argv), mock.patch.object(f, "OUT", self.dir / "out.geojson"), \
+                mock.patch.object(f, "ACCEPTED_BOUNDARY_EXCEPTIONS", [entry]), \
+                contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            f.main()
+        return out.getvalue(), err.getvalue()
+
+    def test_accepted_exception_in_final_report_and_output(self):
+        out, err = self.run_main(["--accepted-absent-boundary-ways", "901,902"], self.entry())
+        rep = json.loads((self.dir / "report.json").read_text())
+        st = rep["coverage_statuses"]
+        self.assertEqual(st, {"boundary_coverage_status": "COMPLETE_WITH_ACCEPTED_EXCEPTION",
+                              "extraction_coverage_status": "COMPLETE_WITHIN_SOURCE_COVERAGE",
+                              "pbf_integrity_status": "UNVERIFIED", "osm_mapping_completeness": "UNKNOWN"})
+        for k, v in st.items():
+            self.assertEqual(rep["metadata"][k], v)                        # also in the dataset metadata
+        exc = rep["accepted_boundary_exceptions"][0]
+        self.assertEqual((exc["relation_id"], exc["absent_way_ids"]), (10, [901, 902]))
+        self.assertEqual(exc["investigated_osm_versions"]["way/1120240919"]["version"], 5)
+        self.assertEqual(exc["investigated_osm_versions"]["relation/3879783"]["version"], 55)
+        self.assertTrue(all(u.startswith("https://api.openstreetmap.org/") for u in exc["source_urls"]))
+        self.assertIn("SEPARATE OFFSHORE OUTER RING", exc["finding"])
+        self.assertIn("not a confirmation of legal", exc["finding"])
+        self.assertEqual((exc["ring_area_km2_approx"], exc["min_distance_to_main_polygon_km_approx"]), (10050, 175))
+        self.assertFalse(exc["intersects_5km_study_buffer"])
+        cmp_ = exc["feature_comparison_38_vs_40_ways"]
+        self.assertEqual((cmp_["extracted_features_with_38_way_polygon"], cmp_["features_with_changed_label_km_or_geometry"]),
+                         (290, 0))
+        snap = exc["applies_to_snapshot"]                                   # snapshot recorded + validated now
+        self.assertEqual((snap["pbf_sha256"], snap["pbf_header_timestamp"]), (self.sha, "2026-12-01T00:00:00Z"))
+        self.assertTrue(exc["validated_against_this_run"]["pbf_sha256_matches"])
+        self.assertEqual(rep["metadata"]["pbf_sha256"], self.sha)
+        self.assertEqual(rep["metadata"]["pbf_header"]["osmosis_replication_timestamp"], "2026-12-01T00:00:00Z")
+        self.assertTrue(any("outside the Geofabrik extract coverage cannot be assessed" in x for x in rep["coverage_limits"]))
+        self.assertIn("outside the Geofabrik extract coverage cannot be assessed", out)      # warning preserved
+        self.assertIn("ACCEPTED BOUNDARY EXCEPTION", err)
+        self.assertEqual(json.loads((self.dir / "out.geojson").read_text())["metadata"]["boundary_coverage_status"],
+                         "COMPLETE_WITH_ACCEPTED_EXCEPTION")
+
+    def test_aborts_without_opt_in(self):
+        with self.assertRaises(SystemExit) as cm:
+            self.run_main([], self.entry())
+        self.assertIn("not opted in", str(cm.exception))
+
+    def test_aborts_on_snapshot_or_version_mismatch(self):
+        for over, text in (({"pbf_sha256": "0" * 64}, "SHA-256 differs"),
+                           ({"pbf_header_timestamp": "2026-12-19T21:20:56Z"}, "header timestamp"),
+                           ({"relation_version": 8}, "version 7 differs from investigated 8")):
+            with self.assertRaises(SystemExit) as cm:
+                self.run_main(["--accepted-absent-boundary-ways", "901,902"], self.entry(**over))
+            self.assertIn(text, str(cm.exception))
+            self.assertIn("fresh investigation", str(cm.exception))
+
+    def test_cannot_accept_a_way_that_was_never_investigated(self):
+        with self.assertRaises(SystemExit) as cm:
+            self.run_main(["--accepted-absent-boundary-ways", "901,902,903"], self.entry())
+        self.assertIn("never investigated", str(cm.exception))
 
 
 class FakeResp:
