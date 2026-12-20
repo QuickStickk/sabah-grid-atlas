@@ -2,6 +2,8 @@
 
 An interactive map and a "source to socket" explainer of Sabah's electricity grid, from power plants to the household socket (nominal 230 V single-phase / 400 V three-phase). It is a dated static snapshot (December 2026) built from OpenStreetMap and public ECoS/SESB reports, for curious Sabahans and students.
 
+**Live site: https://quickstickk.github.io/sabah-grid-atlas/**
+
 > **Disclaimer:** Educational visualization compiled from public ECoS/SESB reports and OpenStreetMap. Not official SESB engineering or survey GIS.
 
 ## The two views
@@ -58,7 +60,7 @@ python -m http.server 8000
 # open http://localhost:8000
 ```
 
-Plain HTML, CSS and JavaScript with no build step and no backend. It uses vendored [Leaflet](https://leafletjs.com/) 1.9.4 (`vendor/leaflet/`, BSD-2-Clause). All paths are relative, so it also works from a sub-path such as a GitHub Pages project site. It is intended for GitHub Pages but has **not been deployed yet**. The basemap is the standard OpenStreetMap tile service, requested only while someone views the map; the provider is set in one constant (`TILES` in `app.js`).
+Plain HTML, CSS and JavaScript with no build step and no backend. It uses vendored [Leaflet](https://leafletjs.com/) 1.9.4 (`vendor/leaflet/`, BSD-2-Clause). All paths are relative, so it also works from a sub-path such as a GitHub Pages project site. It is published on GitHub Pages from `main` (root) at https://quickstickk.github.io/sabah-grid-atlas/; CI (`.github/workflows/ci.yml`) only tests and never deploys. The basemap is the standard OpenStreetMap tile service, requested only while someone views the map; the provider is set in one constant (`TILES` in `app.js`).
 
 ## Browser tests
 
