@@ -115,13 +115,12 @@ def choose_region_relations(candidates):
 
 
 # ============================ tag parsing ============================
-def parse_voltages(raw):
-    """All voltages in kV from an OSM voltage tag, '132000;275000' -> [132.0, 275.0].
-    Returns (sorted kV list, unit_ambiguous, partly_unparsed). A bare number < 1000
-    is read as kV (e.g. '33') but flagged ambiguous, since OSM's unit is volts."""
+def parse_voltage_parts(raw):
+    """(all kV, explicit-unit kV, unit_ambiguous, partly_unparsed). 'explicit' means the
+    value is >= 1000 (volts) or carries a unit; a bare number < 1000 is ambiguous."""
     if not raw:
-        return [], False, False
-    vals, ambiguous, unparsed = [], False, False
+        return [], [], False, False
+    allv, explicit, ambiguous, unparsed = [], [], False, False
     for part in re.split(r"[;,]", str(raw)):
         m = re.fullmatch(r"([\d.]+)\s*(kv|v)?", part.strip().lower())
         if not m:
@@ -129,23 +128,36 @@ def parse_voltages(raw):
             continue
         x, unit = float(m.group(1)), m.group(2)
         if unit == "kv":
-            kv = x
+            kv, ex = x, True
         elif unit == "v" or x >= 1000:
-            kv = x / 1000.0
+            kv, ex = x / 1000.0, True
         else:
-            kv, ambiguous = x, True
-        vals.append(kv)
-    return sorted(set(vals)), ambiguous, unparsed
+            kv, ex, ambiguous = x, False, True
+        allv.append(kv)
+        if ex:
+            explicit.append(kv)
+    return sorted(set(allv)), sorted(set(explicit)), ambiguous, unparsed
+
+
+def parse_voltages(raw):
+    """All voltages in kV, '132000;275000' -> [132.0, 275.0]; plus (ambiguous, unparsed) flags."""
+    allv, _, amb, unp = parse_voltage_parts(raw)
+    return allv, amb, unp
 
 
 def voltage_props(raw):
-    kvs, amb, unp = parse_voltages(raw)
-    return kvs, {"voltage_raw": raw, "voltages_kv": kvs,
-                 "voltage_max_kv": max(kvs) if kvs else None,
-                 "voltage_unit_ambiguous": amb, "voltage_partly_unparsed": unp,
-                 # True only when every listed voltage had an explicit/unambiguous unit.
-                 # Still "as tagged in OSM", never verified against a utility source.
-                 "voltage_tag_clean": bool(kvs) and not amb and not unp}
+    """The gate/max voltage uses EXPLICIT values when any exist, so a stray bare number
+    such as the '433' in '11000;433' (almost certainly volts) cannot promote a 11 kV
+    distribution substation to '433 kV'. With no explicit value, the ambiguous max is
+    used and flagged (voltage_max_basis='ambiguous_only')."""
+    allv, explicit, amb, unp = parse_voltage_parts(raw)
+    vmax = max(explicit) if explicit else (max(allv) if allv else None)
+    return allv, {"voltage_raw": raw, "voltages_kv": allv, "voltage_max_kv": vmax,
+                  "voltage_max_basis": "explicit" if explicit else ("ambiguous_only" if allv else None),
+                  "voltage_unit_ambiguous": amb, "voltage_partly_unparsed": unp,
+                  # True only when every listed voltage had an explicit/unambiguous unit.
+                  # Still "as tagged in OSM", never verified against a utility source.
+                  "voltage_tag_clean": bool(allv) and not amb and not unp}
 
 
 def parse_output_mw(raw):
@@ -153,12 +165,13 @@ def parse_output_mw(raw):
     NOT converted: OSM's default unit is W but mappers often mean MW."""
     if not raw:
         return None, "absent"
-    m = re.fullmatch(r"\s*([\d.]+)\s*(gw|mw|kw|w)?\s*", str(raw).lower())
+    m = re.fullmatch(r"\s*([\d.]+)\s*(gwp?|mwp?|kwp?|wp?)?\s*", str(raw).lower())
     if not m:
         return None, "unparsed"
     if not m.group(2):
         return None, "unit_missing"
-    return float(m.group(1)) * {"gw": 1000, "mw": 1, "kw": 1e-3, "w": 1e-6}[m.group(2)], "ok"
+    u = m.group(2).rstrip("p")   # 'MWp' (peak) treated as MW; peak vs nameplate AC is not distinguished
+    return float(m.group(1)) * {"gw": 1000, "mw": 1, "kw": 1e-3, "w": 1e-6}[u], "ok"
 
 
 def bare_number(raw):
@@ -432,6 +445,7 @@ def build_dataset(raws, area, core_label="core_query"):
     line_cov, plants_by_src, gen_by_src, sub_kv = Counter(), Counter(), Counter(), Counter()
     where, names, features = defaultdict(Counter), [], []
     tie_candidates = []
+    no_voltage_km = [0.0]
 
     for (typ, eid), (el, found_via) in found.items():
         t = el.get("tags", {})
@@ -451,6 +465,11 @@ def build_dataset(raws, area, core_label="core_query"):
             kvs, vprops = voltage_props(t.get("voltage"))
             if not kvs:
                 st["line_no_usable_voltage"] += 1
+                if len(pts) >= 2:
+                    nv = LineString(pts)
+                    if nv.intersects(area.buffered):
+                        st["line_no_usable_voltage_IN_STUDY_AREA"] += 1
+                        no_voltage_km[0] += geom_length_km(nv.intersection(area.buffered))
                 continue
             vmax = vprops["voltage_max_kv"]
             st["line_voltage_unit_ambiguous"] += vprops["voltage_unit_ambiguous"]
@@ -560,7 +579,7 @@ def build_dataset(raws, area, core_label="core_query"):
                 "output_mw": mw, "output_raw": raw, "output_status": note}})
 
     report = dict(stats=st, km_sabah=km_sabah, km_labuan=km_labuan, km_buf=km_buf, km_tie=km_tie,
-                  ways=ways, tie_candidates=tie_candidates, line_cov=line_cov, plants_by_src=plants_by_src,
+                  ways=ways, no_voltage_km=no_voltage_km[0], tie_candidates=tie_candidates, line_cov=line_cov, plants_by_src=plants_by_src,
                   gen_by_src=gen_by_src, sub_kv=sub_kv, where=where, names=names,
                   n_found=len(found),
                   n_buffer_only_query=sum(1 for v in found.values() if v[1] == "buffer_query_only"))
@@ -844,6 +863,8 @@ def report_text(rep, area_info):
                      f"{rep['km_buf'][k]:>14.0f} {rep['km_tie'][k]:>15.0f}")
         if not rows:
             L.append("   (none)")
+    L.append(f"\nvoltage-less lines/cables inside study area+buffer (excluded, NOT counted above): "
+             f"{st['line_no_usable_voltage_IN_STUDY_AREA']} ways, ~{rep['no_voltage_km']:.0f} way-km")
     lc = rep["line_cov"]
     L.append(f"\nline tag coverage (of {lc['total']} kept ways): name={lc['name']} "
              f"operator={lc['operator']} circuits={lc['circuits']}")

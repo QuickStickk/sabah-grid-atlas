@@ -131,6 +131,26 @@ class Voltage(unittest.TestCase):
         self.assertEqual(row[0].split()[1], "1")                       # one clean 275 kV way
         self.assertTrue(any(ln.strip().startswith("275 ") for ln in flagged_section.splitlines()))
 
+    def test_bare_number_cannot_promote_a_distribution_substation(self):
+        # '11000;433': 433 is almost certainly volts. Gate must use the explicit 11 kV.
+        feats, rep = run([node(1, 116.5, 5.5, {"power": "substation", "voltage": "11000;433", "name": "LV"})])
+        self.assertEqual(feats, [])
+        self.assertEqual(rep["stats"]["substation_below_33kv"], 1)
+        _, vp = f.voltage_props("11000;433")
+        self.assertEqual((vp["voltage_max_kv"], vp["voltage_max_basis"], vp["voltage_tag_clean"]), (11.0, "explicit", False))
+        _, vp = f.voltage_props("275")                       # nothing explicit: ambiguous max, flagged
+        self.assertEqual((vp["voltage_max_kv"], vp["voltage_max_basis"]), (275.0, "ambiguous_only"))
+        _, vp = f.voltage_props("132000;33")                 # explicit 132 wins; tag still not clean
+        self.assertEqual((vp["voltage_max_kv"], vp["voltage_tag_clean"]), (132.0, False))
+
+    def test_voltageless_lines_in_study_area_are_counted(self):
+        feats, rep = run([way(1, {"power": "line"}, [(116.2, 5.5), (116.4, 5.5)]),
+                          way(2, {"power": "line"}, [(118.0, 5.5), (118.4, 5.5)])])
+        self.assertEqual(feats, [])
+        self.assertEqual(rep["stats"]["line_no_usable_voltage"], 2)
+        self.assertEqual(rep["stats"]["line_no_usable_voltage_IN_STUDY_AREA"], 1)
+        self.assertGreater(rep["no_voltage_km"], 15)
+
     def test_substation_flags(self):
         feats, _ = run([node(1, 116.5, 5.5, {"power": "substation", "voltage": "33", "name": "S"})])
         p = feats[0]["properties"]
@@ -334,6 +354,9 @@ class Generators(unittest.TestCase):
     def test_output_parsing(self):
         self.assertEqual(f.parse_output_mw("5 MW"), (5.0, "ok"))
         self.assertEqual(f.parse_output_mw("500 kW"), (0.5, "ok"))
+        self.assertEqual(f.parse_output_mw("15 MWp"), (15.0, "ok"))
+        self.assertEqual(f.parse_output_mw("270 kWp"), (0.27, "ok"))
+        self.assertEqual(f.parse_output_mw("yes"), (None, "unparsed"))
         self.assertEqual(f.parse_output_mw("100"), (None, "unit_missing"))
         self.assertEqual(f.parse_output_mw("n/a"), (None, "unparsed"))
         self.assertEqual(f.parse_output_mw(None), (None, "absent"))
