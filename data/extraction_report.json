@@ -1,0 +1,212 @@
+{
+ "metadata": {
+  "fetched_or_processed_utc": "20261220T154454Z",
+  "source": "Geofabrik Malaysia-Singapore-Brunei extract (OSM PBF)",
+  "pbf_file": "malaysia-singapore-brunei-261219.osm.pbf",
+  "pbf_bytes": 255287662,
+  "pbf_sha256": "b3e1ac357f244b9e90b59fbb63886bd958233bd6b747b3ae3d6a45bcffbcb753",
+  "pbf_integrity": {
+   "integrity": "UNVERIFIED_NO_DOWNLOAD_RECORD",
+   "note": "file was not fetched by this script; no published checksum was compared"
+  },
+  "pbf_header": {
+   "osmosis_replication_timestamp": "2026-12-19T21:20:56Z",
+   "osmosis_replication_sequence_number": "5005",
+   "generator": "osmium/1.16.0"
+  },
+  "location_index": "flex_mem",
+  "osm_extract_timestamp": "2026-12-19T21:20:56Z",
+  "license": "ODbL 1.0",
+  "attribution": "(c) OpenStreetMap contributors",
+  "regions": {
+   "sabah": {
+    "relation_id": 3879783,
+    "matched_by": "iso"
+   },
+   "labuan": {
+    "relation_id": 4521286,
+    "matched_by": "iso"
+   },
+   "sarawak": {
+    "relation_id": 3879784,
+    "matched_by": "iso"
+   }
+  },
+  "extraction_completeness": "INCOMPLETE",
+  "performance": {
+   "peak_rss_mb": 642,
+   "timings_s": {
+    "sha256_s": 0.2,
+    "read_pbf_s": 50.9,
+    "boundaries_s": 0.1,
+    "filter_clip_s": 0.3,
+    "total_s": 53.5
+   },
+   "location_index": "flex_mem"
+  },
+  "scope": "Sabah + W.P. Labuan admin_level=4 boundaries + 5 km buffer. Separately, >=132 kV ways that cross from Sabah into Sarawak are kept inside Sarawak up to 40 km of the Sabah-Sarawak border as tie context only (never around Labuan, Brunei or Kalimantan). Sarawak/Brunei/Kalimantan networks are NOT mapped.",
+  "filters": "lines/cables >= 33 kV (max tagged voltage); all plants; substations >= 33 kV or named without voltage; generators >= 1 MW; geometry simplified ~0.0003 deg",
+  "notes": [
+   "Voltages are as tagged in OSM; check voltage_tag_clean / voltage_unit_ambiguous / voltage_partly_unparsed before presenting any voltage as a transmission voltage.",
+   "Facility points: representative_point() of a rebuilt footprint when possible, else bbox_center fallback; OSM node positions are as mapped, not surveyed.",
+   "Lengths are mapped way-km, not circuit-km.",
+   "found_via is provenance only; area_location is the geographic label."
+  ]
+ },
+ "feature_counts": {
+  "substation": 112,
+  "line": 145,
+  "plant": 33
+ },
+ "output_mb": 0.216,
+ "stats": {
+  "substation_dropped_outside_buffer": 5798,
+  "generator_dropped_outside_buffer": 1106,
+  "substation_seen": 206,
+  "substation_no_usable_voltage": 113,
+  "generator_seen": 140,
+  "generator_dropped_small_unrated_or_ambiguous": 140,
+  "plant_dropped_outside_buffer": 243,
+  "line_ways_seen": 2920,
+  "line_voltage_unit_ambiguous": 1,
+  "line_voltage_partly_unparsed": 0,
+  "line_dropped_outside_buffer_or_degenerate": 2580,
+  "line_clipped": 0,
+  "line_no_usable_voltage": 240,
+  "cable_ways_seen": 46,
+  "substation_below_33kv": 39,
+  "line_below_33kv": 1,
+  "generator_output_unparsed": 120,
+  "line_no_usable_voltage_IN_STUDY_AREA": 3
+ },
+ "labels": {
+  "substation": {
+   "inside_sabah": 70,
+   "inside_labuan": 42
+  },
+  "generator": {
+   "inside_sabah": 0,
+   "inside_labuan": 0
+  },
+  "line": {
+   "inside_sabah": 129,
+   "buffer_zone_outside_study_area": 13,
+   "inside_labuan": 2,
+   "crosses_study_area_boundary": 1
+  },
+  "plant": {
+   "inside_sabah": 29,
+   "inside_labuan": 3,
+   "buffer_zone_outside_study_area": 1
+  }
+ },
+ "mapped_way_km": [
+  {
+   "max_kv": 275.0,
+   "voltage_tag_clean": true,
+   "ways": 16,
+   "sabah_km": 411.4,
+   "labuan_km": 0.0,
+   "buffer_km": 7.6,
+   "tie_context_km": 18.0
+  },
+  {
+   "max_kv": 132.0,
+   "voltage_tag_clean": true,
+   "ways": 108,
+   "sabah_km": 968.5,
+   "labuan_km": 23.4,
+   "buffer_km": 0.0,
+   "tie_context_km": 0.0
+  },
+  {
+   "max_kv": 66.0,
+   "voltage_tag_clean": true,
+   "ways": 7,
+   "sabah_km": 18.6,
+   "labuan_km": 0.0,
+   "buffer_km": 0.0,
+   "tie_context_km": 0.0
+  },
+  {
+   "max_kv": 33.0,
+   "voltage_tag_clean": true,
+   "ways": 14,
+   "sabah_km": 46.2,
+   "labuan_km": 0.0,
+   "buffer_km": 0.0,
+   "tie_context_km": 0.0
+  }
+ ],
+ "tie_context_ways": [
+  {
+   "osm_ref": "way/1573388797",
+   "name": "Lawas-Mengalong",
+   "ref": null,
+   "voltage_raw": "275000",
+   "tie_km": 18.0,
+   "pinned": false
+  }
+ ],
+ "pbf_gaps": {
+  "power_ways_skipped_missing_nodes": 0,
+  "missing_node_refs_in_power_ways": 0,
+  "boundary_member_ways_skipped_missing_nodes": 0,
+  "missing_node_refs_in_boundary_ways": 0,
+  "boundary_member_ways_absent_from_file": 2,
+  "power_relation_member_ways_absent_or_skipped": 0,
+  "boundary_gaps": [
+   {
+    "region": "sabah",
+    "relation_id": 3879783,
+    "member_ways_skipped_missing_nodes": 0,
+    "member_ways_absent_from_file": 2
+   }
+  ]
+ },
+ "completeness": {
+  "status": "INCOMPLETE",
+  "reasons": [
+   "Sabah/Labuan boundary members missing: [{'region': 'sabah', 'relation_id': 3879783, 'member_ways_skipped_missing_nodes': 0, 'member_ways_absent_from_file': 2}]"
+  ],
+  "skipped_power_ways_near_study_area": [],
+  "skipped_power_ways_near_study_area_count": 0,
+  "skipped_power_ways_unlocatable": 0,
+  "note": "Only describes gaps inside this PBF. Features missing from OSM itself, or outside the Geofabrik extract polygon, cannot be detected here."
+ },
+ "boundaries": {
+  "sabah": {
+   "outer_ways": 38,
+   "inner_ways": 1,
+   "outer_rings": 1,
+   "inner_rings": 1,
+   "unclosed_or_invalid_pieces": 0,
+   "relation_id": 3879783,
+   "matched_by": "iso",
+   "parts": 1,
+   "holes": 1
+  },
+  "labuan": {
+   "outer_ways": 1,
+   "inner_ways": 0,
+   "outer_rings": 1,
+   "inner_rings": 0,
+   "unclosed_or_invalid_pieces": 0,
+   "relation_id": 4521286,
+   "matched_by": "iso",
+   "parts": 1,
+   "holes": 0
+  },
+  "sarawak": {
+   "outer_ways": 115,
+   "inner_ways": 0,
+   "outer_rings": 1,
+   "inner_rings": 0,
+   "unclosed_or_invalid_pieces": 0,
+   "relation_id": 3879784,
+   "matched_by": "iso",
+   "parts": 1,
+   "holes": 0
+  }
+ }
+}
