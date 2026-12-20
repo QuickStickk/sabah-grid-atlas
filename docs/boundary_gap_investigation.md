@@ -41,8 +41,16 @@ one ring with no dangling pieces.
 - API data was read on 2026-12-20; edits after the PBF timestamp would not be visible as such, but the versions seen all
   predate it.
 
-## Recommendation
-Do not delete the INCOMPLETE flag. Replace it with a named, evidenced exception: the 38-way polygon is complete for
-everything the extract covers, and the only missing members form a separate offshore ring with no effect on the 290 features
-(this note is the evidence). Needs an explicit `--accepted-absent-boundary-ways` list in the script so the exception is
-recorded in `extraction_report.json` rather than hidden.
+## Outcome (implemented 2026-12-20)
+The INCOMPLETE flag was replaced by a named, snapshot-specific exception, not removed:
+`scripts/fetch_osm_grid.py --accepted-absent-boundary-ways 1120240919,1120240920`.
+
+- It applies only if the PBF SHA-256 and header timestamp, the relation version (55) and the exact absent-way set all
+  match this investigation. A different extract, a third missing way, only one of the two missing, or a different
+  relation version is rejected and requires a fresh investigation.
+- `data/extraction_report.json` records the exception, versions, source URLs, finding, area, distance, buffer result and the
+  290-feature comparison. The four completeness fields stay separate: `boundary_coverage_status`
+  = COMPLETE_WITH_ACCEPTED_EXCEPTION, `extraction_coverage_status` = COMPLETE_WITHIN_SOURCE_COVERAGE,
+  `pbf_integrity_status` = UNVERIFIED, `osm_mapping_completeness` = UNKNOWN.
+- The ring is described only as a separate offshore outer ring in the OSM administrative relation. Nothing here asserts
+  legal Sabah territory, and infrastructure outside the Geofabrik extract coverage still cannot be assessed.
