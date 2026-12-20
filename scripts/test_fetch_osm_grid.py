@@ -4,10 +4,15 @@ Hand-made inputs only. They check the code's logic; they say NOTHING about the r
 OSM dataset, and passing them does not validate any extraction result.
 Run from repo root:  python3 -I scripts/test_fetch_osm_grid.py
 """
+import contextlib
+import hashlib
+import io
 import json
 import sys
 import tempfile
 import unittest
+import urllib.error
+from unittest import mock
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -18,7 +23,10 @@ import fetch_osm_grid as f  # noqa: E402
 # Synthetic "Sabah" lon 116-117 lat 5-6; synthetic "Labuan" ~80 km west, outside Sabah's 5 km buffer.
 SABAH = box(116.0, 5.0, 117.0, 6.0)
 LABUAN = box(115.1, 5.2, 115.3, 5.4)
-AREA = f.Area({"sabah": SABAH, "labuan": LABUAN})
+# Synthetic "Sarawak": east of Sabah, shares the x=117 border. Anything NOT in it (e.g. the strip
+# south of lat 5, or north of lat 6.5) stands in for Brunei / Kalimantan.
+SARAWAK = box(117.0, 4.0, 119.0, 6.5)
+AREA = f.Area({"sabah": SABAH, "labuan": LABUAN}, {"sarawak": SARAWAK})
 
 
 def way(i, tags, coords):
@@ -169,7 +177,7 @@ class LabuanAndTie(unittest.TestCase):
         self.assertEqual({x["properties"]["area_location"] for x in feats}, {"inside_labuan"})
         self.assertGreater(feats[1]["properties"]["mapped_way_km_in_labuan"], 0)
         # Sabah-only area would NOT have kept them (Labuan is outside Sabah's 5 km buffer)
-        only_sabah = f.Area({"sabah": SABAH})
+        only_sabah = f.Area({"sabah": SABAH}, {"sarawak": SARAWAK})
         feats2, _ = run([node(1, 115.2, 5.3, {"power": "plant", "name": "L"})], area=only_sabah)
         self.assertEqual(feats2, [])
 
@@ -178,13 +186,62 @@ class LabuanAndTie(unittest.TestCase):
         hv, _ = run([way(1, {"power": "line", "voltage": "275000"}, coords)])
         lv, _ = run([way(2, {"power": "line", "voltage": "66000"}, coords)])
         hp, lp = hv[0]["properties"], lv[0]["properties"]
-        self.assertGreater(hp["cross_border_tie_context_km"], 20)
-        self.assertEqual(lp["cross_border_tie_context_km"], 0)
+        self.assertGreater(hp["tie_context_km"], 20)
+        self.assertEqual(hp["tie_context_region"], "sarawak")
+        self.assertEqual(lp["tie_context_km"], 0)
         self.assertGreater(hp["mapped_way_km_outside_study_area"], lp["mapped_way_km_outside_study_area"])
 
     def test_hv_way_not_touching_buffer_is_not_kept_even_within_tie_distance(self):
         feats, _ = run([way(1, {"power": "line", "voltage": "275000"}, [(117.2, 5.5), (117.3, 5.5)])])
         self.assertEqual(feats, [])   # other networks are not mapped
+
+
+class TieGeometry(unittest.TestCase):
+    HV = {"power": "line", "voltage": "275000"}
+
+    def test_tie_zone_is_inside_sarawak_near_shared_border_only(self):
+        self.assertGreater(AREA.border_km(), 100)                 # x=117, lat 5-6 ~ 111 km
+        self.assertTrue(AREA.sarawak.covers(AREA.tie_zone))
+        self.assertFalse(AREA.tie_zone.intersects(LABUAN))
+        self.assertFalse(AREA.tie_zone.intersects(SABAH.buffer(-0.001)))   # none of it is inside Sabah
+
+    def test_forty_km_does_not_extend_around_labuan(self):
+        # 275 kV, ~33 km long, leaves Labuan westwards; never crosses into Sarawak
+        feats, _ = run([way(1, self.HV, [(115.2, 5.3), (114.9, 5.3)])])
+        p, xs = feats[0]["properties"], [c[0] for c in feats[0]["geometry"]["coordinates"]]
+        self.assertEqual(p["tie_context_km"], 0)
+        self.assertGreaterEqual(min(xs), 115.1 - f.BUFFER_DEG - 1e-4)       # clipped at the 5 km buffer
+        self.assertTrue(p["geometry_clipped"])
+
+    def test_hv_way_leaving_sabah_away_from_sarawak_is_clipped_at_5km(self):
+        # 275 kV from Sabah south into the 'Kalimantan' strip (lat < 5): never touches Sarawak
+        feats, _ = run([way(1, self.HV, [(116.5, 5.2), (116.5, 4.7)])])
+        p, ys = feats[0]["properties"], [c[1] for c in feats[0]["geometry"]["coordinates"]]
+        self.assertEqual(p["tie_context_km"], 0)
+        self.assertGreaterEqual(min(ys), 5.0 - f.BUFFER_DEG - 1e-4)
+
+    def test_tie_retained_only_inside_sarawak_not_in_neighbour(self):
+        # crosses into Sarawak, then runs north out of it (lat > 6.5 = 'Brunei') : that part is dropped
+        feats, _ = run([way(1, self.HV, [(116.8, 5.5), (117.2, 5.5), (117.2, 7.0)])])
+        g = feats[0]["geometry"]
+        coords = [c for part in (g["coordinates"] if g["type"] == "MultiLineString" else [g["coordinates"]]) for c in part]
+        self.assertLessEqual(max(c[1] for c in coords), 6.5 + 1e-4)
+        self.assertGreater(feats[0]["properties"]["tie_context_km"], 0)
+
+    def test_pinned_way_ids_override_the_crossing_rule(self):
+        a = f.Area({"sabah": SABAH, "labuan": LABUAN}, {"sarawak": SARAWAK}, tie_way_ids={2})
+        coords = [(116.8, 5.5), (117.3, 5.5)]
+        feats, rep = run([way(1, self.HV, coords), way(2, self.HV, [(116.8, 5.7), (117.3, 5.7)])], area=a)
+        p = {x["properties"]["osm_id"]: x["properties"] for x in feats}
+        self.assertEqual(p[1]["tie_context_km"], 0)          # crosses, but not the pinned corridor
+        self.assertGreater(p[2]["tie_context_km"], 20)
+        self.assertEqual([c["osm_ref"] for c in rep["tie_candidates"]], ["way/2"])
+
+    def test_without_sarawak_context_tie_is_disabled(self):
+        a = f.Area({"sabah": SABAH, "labuan": LABUAN})
+        feats, _ = run([way(1, self.HV, [(116.8, 5.5), (117.3, 5.5)])], area=a)
+        self.assertEqual(feats[0]["properties"]["tie_context_km"], 0)
+        self.assertIsNone(a.tie_zone)
 
 
 class FacilityCoordinates(unittest.TestCase):
@@ -294,46 +351,59 @@ class Generators(unittest.TestCase):
         self.assertIsNone(refs["node/1"]["output_mw"])
 
 
+def write_pbf(path, build, header_ts="2026-12-01T00:00:00Z"):
+    """Write a synthetic PBF. build(add_node, add_way, add_rel, sq) populates it."""
+    import osmium
+    from osmium.osm import mutable
+    h = osmium.io.Header()
+    h.set("osmosis_replication_timestamp", header_ts)
+    h.set("generator", "synthetic-test")
+    w = osmium.SimpleWriter(str(path), 4194304, h, True)
+    nid = [1000]
+
+    def add_node(lon, lat, tags=None):
+        nid[0] += 1
+        w.add_node(mutable.Node(id=nid[0], location=(lon, lat), tags=tags or {}))
+        return nid[0]
+
+    def sq(x0, y0, x1, y1):
+        ids = [add_node(x0, y0), add_node(x1, y0), add_node(x1, y1), add_node(x0, y1)]
+        return ids + [ids[0]]
+
+    build(add_node, lambda i, nodes, tags=None: w.add_way(mutable.Way(id=i, nodes=nodes, tags=tags or {})),
+          lambda i, members, tags: w.add_relation(mutable.Relation(id=i, members=members, tags=tags)), sq)
+    w.close()
+
+
+BOUNDARY = {"type": "boundary", "boundary": "administrative", "admin_level": "4"}
+
+
 class PbfPath(unittest.TestCase):
     """Writes a tiny synthetic PBF with pyosmium and runs the real reader on it."""
 
     @classmethod
     def setUpClass(cls):
-        import osmium
-        from osmium.osm import mutable
         cls.tmp = tempfile.TemporaryDirectory()
         cls.path = Path(cls.tmp.name) / "synthetic.osm.pbf"
-        h = osmium.io.Header()
-        h.set("osmosis_replication_timestamp", "2026-12-01T00:00:00Z")
-        h.set("generator", "synthetic-test")
-        w = osmium.SimpleWriter(str(cls.path), 4194304, h, True)
-        nid = [1000]
+        ids = {}
 
-        def n(lon, lat, tags=None):
-            nid[0] += 1
-            w.add_node(mutable.Node(id=nid[0], location=(lon, lat), tags=tags or {}))
-            return nid[0]
-
-        def sq(x0, y0, x1, y1):
-            ids = [n(x0, y0), n(x1, y0), n(x1, y1), n(x0, y1)]
-            return ids + [ids[0]]
-
-        sabah_ring, hole_ring = sq(116, 5, 117, 6), sq(116.4, 5.4, 116.5, 5.5)
-        labuan_ring = sq(115.1, 5.2, 115.3, 5.4)
-        plant_outer, plant_inner = sq(116.2, 5.2, 116.3, 5.3), sq(116.22, 5.22, 116.25, 5.25)
-        line_nodes = [n(116.6, 5.8), n(117.3, 5.8)]
-        sub = n(116.7, 5.7, {"power": "substation", "voltage": "132000;33000", "name": "Sub"})
-        for wid, ring in ((1, sabah_ring), (2, hole_ring), (3, labuan_ring), (4, plant_outer), (5, plant_inner)):
-            w.add_way(mutable.Way(id=wid, nodes=ring, tags={}))
-        w.add_way(mutable.Way(id=6, nodes=line_nodes, tags={"power": "line", "voltage": "275000", "name": "Tie"}))
-        w.add_relation(mutable.Relation(id=10, members=[("w", 1, "outer"), ("w", 2, "inner")], tags={
-            "type": "boundary", "boundary": "administrative", "admin_level": "4", "name": "Sabah", "ISO3166-2": "MY-12"}))
-        w.add_relation(mutable.Relation(id=11, members=[("w", 3, "outer")], tags={
-            "type": "boundary", "boundary": "administrative", "admin_level": "4", "name": "Labuan", "ISO3166-2": "MY-15"}))
-        w.add_relation(mutable.Relation(id=12, members=[("w", 4, "outer"), ("w", 5, "inner")], tags={
-            "type": "multipolygon", "power": "plant", "name": "MP Plant", "plant:source": "gas"}))
-        w.close()
-        cls.sub = sub
+        def build(node, way, rel, sq):
+            sabah_ring, hole_ring = sq(116, 5, 117, 6), sq(116.4, 5.4, 116.5, 5.5)
+            labuan_ring, sarawak_ring = sq(115.1, 5.2, 115.3, 5.4), sq(117, 4, 119, 6.5)
+            plant_outer, plant_inner = sq(116.2, 5.2, 116.3, 5.3), sq(116.22, 5.22, 116.25, 5.25)
+            line_nodes = [node(116.6, 5.8), node(117.3, 5.8)]
+            ids["sub"] = node(116.7, 5.7, {"power": "substation", "voltage": "132000;33000", "name": "Sub"})
+            for wid, ring in ((1, sabah_ring), (2, hole_ring), (3, labuan_ring), (4, plant_outer),
+                              (5, plant_inner), (7, sarawak_ring)):
+                way(wid, ring)
+            way(6, line_nodes, {"power": "line", "voltage": "275000", "name": "Tie"})
+            rel(10, [("w", 1, "outer"), ("w", 2, "inner")], {**BOUNDARY, "name": "Sabah", "ISO3166-2": "MY-12"})
+            rel(11, [("w", 3, "outer")], {**BOUNDARY, "name": "Labuan", "ISO3166-2": "MY-15"})
+            rel(13, [("w", 7, "outer")], {**BOUNDARY, "name": "Sarawak", "ISO3166-2": "MY-13"})
+            rel(12, [("w", 4, "outer"), ("w", 5, "inner")],
+                {"type": "multipolygon", "power": "plant", "name": "MP Plant", "plant:source": "gas"})
+        write_pbf(cls.path, build)
+        cls.sub = ids["sub"]
 
     @classmethod
     def tearDownClass(cls):
@@ -343,20 +413,183 @@ class PbfPath(unittest.TestCase):
         self.assertEqual(f.pbf_header_info(self.path)["osmosis_replication_timestamp"], "2026-12-01T00:00:00Z")
 
     def test_end_to_end(self):
-        elements, boundary, cands = f.read_pbf(self.path)
+        elements, boundary, cands, gaps = f.read_pbf(self.path)
+        self.assertEqual(gaps["power_ways_skipped_missing_nodes"], 0)
+        self.assertEqual(gaps["boundary_gaps"], [])
         picks = f.choose_region_relations(cands)
-        self.assertEqual({k: v[0] for k, v in picks.items()}, {"sabah": 10, "labuan": 11})
-        regions, infos = f.build_region_geometries(boundary, picks)
+        self.assertEqual({k: v[0] for k, v in picks.items()}, {"sabah": 10, "labuan": 11, "sarawak": 13})
+        geoms, infos = f.build_region_geometries(boundary, picks)
         self.assertEqual(infos["sabah"]["holes"], 1)               # Sabah hole reconstructed
-        self.assertAlmostEqual(regions["sabah"].area, 1.0 - 0.01)
-        area = f.Area(regions)
+        self.assertAlmostEqual(geoms["sabah"].area, 1.0 - 0.01)
+        area = f.Area({k: geoms[k] for k in f.REGIONS}, {"sarawak": geoms["sarawak"]})
         feats, rep = f.build_dataset({"core": {"elements": elements}}, area, "pbf_extract")
         by = {x["properties"]["osm_ref"]: x["properties"] for x in feats}
         self.assertEqual(by["relation/12"]["coord_method"], "representative_point")
         self.assertEqual(by[f"node/{self.sub}"]["voltage_max_kv"], 132.0)
         self.assertEqual(by["way/6"]["area_location"], "crosses_study_area_boundary")
-        self.assertGreater(by["way/6"]["cross_border_tie_context_km"], 0)   # 275 kV tie context kept
+        self.assertGreater(by["way/6"]["tie_context_km"], 0)   # 275 kV Sabah->Sarawak tie kept
         self.assertTrue(all(p["found_via"] == "pbf_extract" for p in by.values()))
+        self.assertEqual(f.assess_completeness(gaps, area)["status"], "NO_GAPS_DETECTED_IN_EXTRACT")
+
+    def test_location_index_is_configurable(self):
+        for idx in ("flex_mem", "sparse_mem_array"):
+            els, _, _, gaps = f.read_pbf(self.path, idx)
+            self.assertEqual(gaps["power_ways_skipped_missing_nodes"], 0)
+            self.assertTrue(any(e["id"] == 6 for e in els))
+        idxfile = Path(self.tmp.name) / "nodes.idx"
+        els, _, _, _ = f.read_pbf(self.path, f"sparse_file_array,{idxfile}")
+        self.assertTrue(any(e["id"] == 6 for e in els))
+
+    def test_peak_memory_probe(self):
+        self.assertGreater(f.peak_rss_mb(), 1.0)
+
+
+class PbfGaps(unittest.TestCase):
+    """Missing node locations and missing boundary member ways must be counted, never silent."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.TemporaryDirectory()
+        cls.path = Path(cls.tmp.name) / "gappy.osm.pbf"
+
+        def build(node, way, rel, sq):
+            sabah_ring, labuan_ring = sq(116, 5, 117, 6), sq(115.1, 5.2, 115.3, 5.4)
+            good = [node(116.2, 5.5), node(116.4, 5.5)]
+            way(1, sabah_ring)
+            way(3, labuan_ring)
+            way(20, good + [999999], {"power": "line", "voltage": "132000", "name": "BrokenNear"})   # missing node
+            way(21, good, {"power": "line", "voltage": "132000", "name": "Fine"})
+            way(22, [999998, 999997], {"power": "line", "voltage": "132000"})                        # nothing resolvable
+            bad_ring = [node(116.0, 5.0), 999996, node(116.0, 5.1)]
+            way(30, bad_ring)                                              # boundary member with a missing node
+            rel(10, [("w", 1, "outer"), ("w", 30, "outer"), ("w", 12345, "outer")],  # 12345 absent from file
+                {**BOUNDARY, "name": "Sabah", "ISO3166-2": "MY-12"})
+            rel(11, [("w", 3, "outer")], {**BOUNDARY, "name": "Labuan", "ISO3166-2": "MY-15"})
+        write_pbf(cls.path, build)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.tmp.cleanup()
+
+    def test_counts(self):
+        els, boundary, cands, g = f.read_pbf(self.path)
+        refs = {e["id"] for e in els if e["type"] == "way"}
+        self.assertEqual(refs, {21})                                        # 20 and 22 skipped, not half-kept
+        self.assertEqual(g["power_ways_skipped_missing_nodes"], 2)
+        self.assertEqual(g["missing_node_refs_in_power_ways"], 3)
+        self.assertEqual(g["boundary_member_ways_skipped_missing_nodes"], 1)
+        self.assertEqual(g["missing_node_refs_in_boundary_ways"], 1)
+        self.assertEqual(g["boundary_member_ways_absent_from_file"], 1)
+        self.assertEqual([x["region"] for x in g["boundary_gaps"]], ["sabah"])
+
+    def test_assessment_is_incomplete_and_lists_reasons(self):
+        els, boundary, cands, g = f.read_pbf(self.path)
+        picks = f.choose_region_relations(cands)
+        geoms, _ = f.build_region_geometries(boundary, picks)        # polygon built from what remains
+        area = f.Area({k: geoms[k] for k in f.REGIONS})
+        verdict = f.assess_completeness(g, area)
+        self.assertEqual(verdict["status"], "INCOMPLETE")
+        self.assertEqual(verdict["skipped_power_ways_near_study_area_count"], 1)   # way 20 has resolved nodes in Sabah
+        self.assertEqual(verdict["skipped_power_ways_unlocatable"], 1)             # way 22
+        self.assertTrue(any("boundary members missing" in r for r in verdict["reasons"]))
+
+    def test_main_aborts_on_incomplete_boundary(self):
+        argv = ["fetch_osm_grid.py", "--pbf", str(self.path), "--report", str(Path(self.tmp.name) / "r.json")]
+        err, out = io.StringIO(), io.StringIO()
+        with mock.patch.object(sys, "argv", argv), contextlib.redirect_stderr(err), \
+                contextlib.redirect_stdout(out), self.assertRaises(SystemExit) as cm:
+            f.main()
+        self.assertIn("ABORT", str(cm.exception))
+        self.assertIn("UNVERIFIED", err.getvalue())              # unrecorded provenance flagged loudly
+
+
+class FakeResp:
+    def __init__(self, data, content_length="auto", fail_after=None):
+        self.data, self.pos, self.fail_after = data, 0, fail_after
+        self.headers = {"Last-Modified": "Sat, 19 Dec 2026 21:00:00 GMT",
+                        "Content-Length": str(len(data)) if content_length == "auto" else content_length}
+        self.headers = {k: v for k, v in self.headers.items() if v is not None}
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *a):
+        return False
+
+    def read(self, n=-1):
+        if self.fail_after is not None and self.pos >= self.fail_after:
+            raise ConnectionResetError("simulated interruption")
+        end = len(self.data) if n < 0 else min(self.pos + n, len(self.data))
+        if self.fail_after is not None:
+            end = min(end, self.fail_after)
+        chunk, self.pos = self.data[self.pos:end], end
+        return chunk
+
+
+class Download(unittest.TestCase):
+    DATA = b"x" * 5000
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.dest = Path(self.tmp.name) / "d" / "x.osm.pbf"
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def opener(self, md5="auto", resp=None):
+        good = hashlib.md5(self.DATA).hexdigest()
+
+        def op(req, timeout=None):
+            if req.full_url.endswith(".md5"):
+                if md5 is None:
+                    raise urllib.error.URLError("sidecar unavailable")
+                return FakeResp(((good if md5 == "auto" else md5) + "  x.osm.pbf\n").encode())
+            return resp or FakeResp(self.DATA)
+        return op
+
+    def leftovers(self):
+        return sorted(p.name for p in self.dest.parent.glob("*")) if self.dest.parent.exists() else []
+
+    def test_verified_download_promoted_with_hashes(self):
+        meta = f.download_pbf(self.dest, "http://h/x.osm.pbf", self.opener(), chunk=700)
+        self.assertEqual(self.dest.read_bytes(), self.DATA)
+        self.assertEqual(meta["integrity"], "MD5_VERIFIED")
+        self.assertEqual(meta["sha256"], hashlib.sha256(self.DATA).hexdigest())
+        self.assertEqual(meta["sha256"], f.sha256(self.dest))
+        self.assertEqual(f.load_integrity(self.dest)["integrity"], "MD5_VERIFIED")
+        self.assertEqual(self.leftovers(), ["x.osm.pbf", "x.osm.pbf.meta.json"])
+
+    def test_checksum_mismatch_deletes_part_and_never_promotes(self):
+        with self.assertRaises(f.DownloadError):
+            f.download_pbf(self.dest, "http://h/x.osm.pbf", self.opener(md5="0" * 32))
+        self.assertFalse(self.dest.exists())
+        self.assertEqual(self.leftovers(), [])
+
+    def test_interrupted_download_cleans_up_and_keeps_previous_file(self):
+        self.dest.parent.mkdir(parents=True)
+        self.dest.write_bytes(b"previous good file")
+        with self.assertRaises(ConnectionResetError):
+            f.download_pbf(self.dest, "http://h/x.osm.pbf",
+                           self.opener(resp=FakeResp(self.DATA, fail_after=1500)), chunk=700)
+        self.assertEqual(self.dest.read_bytes(), b"previous good file")
+        self.assertEqual(self.leftovers(), ["x.osm.pbf"])           # no .part left behind
+
+    def test_truncated_download_rejected(self):
+        with self.assertRaises(f.DownloadError):
+            f.download_pbf(self.dest, "http://h/x.osm.pbf",
+                           self.opener(resp=FakeResp(self.DATA, content_length="999999")))
+        self.assertEqual(self.leftovers(), [])
+
+    def test_missing_checksum_sidecar_is_loud_and_marked_unverified(self):
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            meta = f.download_pbf(self.dest, "http://h/x.osm.pbf", self.opener(md5=None))
+        self.assertEqual(meta["integrity"], "UNVERIFIED_NO_CHECKSUM")
+        self.assertIn("UNVERIFIED", err.getvalue())
+        self.assertIn("WARNING", err.getvalue())
+        self.assertEqual(meta["sha256"], hashlib.sha256(self.DATA).hexdigest())   # still recorded
+        self.assertEqual(f.load_integrity(self.dest)["integrity"], "UNVERIFIED_NO_CHECKSUM")
+        self.assertEqual(self.leftovers(), ["x.osm.pbf", "x.osm.pbf.meta.json"])
 
 
 if __name__ == "__main__":

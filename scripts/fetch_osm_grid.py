@@ -7,10 +7,16 @@ Data sources (same filtering / clipping / reporting for both):
   --source overpass  live Overpass API (kept, but untested against a working server).
 
 Scope: Sabah (ISO3166-2 MY-12) and W.P. Labuan (MY-15) admin_level=4 boundaries, each
-resolved explicitly, plus a 5 km buffer. Higher-voltage (>=132 kV) ways that touch the
-buffer are kept out to a 40 km "tie" buffer so the Sabah-Sarawak (Lawas) interconnection
-stays visible. That is cross-border CONTEXT only: the Sarawak/Brunei/Kalimantan
-networks are NOT mapped by this dataset.
+resolved explicitly, plus a 5 km buffer. SEPARATELY, a >=132 kV way that physically crosses
+from Sabah into Sarawak (MY-13) keeps its Sarawak part up to 40 km from the Sabah-Sarawak
+shared border (or, with --tie-way-ids, only the pinned corridor ways do). That zone is
+clipped to Sarawak's own polygon, so it can never include Brunei, Kalimantan or anything
+around Labuan. It is cross-border CONTEXT only: those networks are NOT mapped.
+
+Gaps are never silent: ways with unresolved node locations are skipped and counted, missing
+relation member ways are counted, boundary gaps abort the run, and the final report states
+INCOMPLETE vs NO_GAPS_DETECTED_IN_EXTRACT. Downloads go to .part, are MD5-checked against
+Geofabrik's sidecar, and are marked UNVERIFIED if that sidecar cannot be fetched.
 
 Requires: Python 3.9+, shapely, osmium (pyosmium). Everything else is stdlib.
 Usage:    python3 scripts/fetch_osm_grid.py [--download] [--pbf PATH]
@@ -34,6 +40,7 @@ from collections import Counter, defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
 
+import shapely
 from shapely import make_valid
 from shapely.geometry import LineString, MultiLineString, Point, Polygon, mapping
 from shapely.ops import linemerge, polygonize_full, unary_union
@@ -54,6 +61,7 @@ MIN_KV = 33.0
 SIMPLIFY_DEG = 0.0003  # ~30 m
 MIN_GEN_MW = 1.0
 SLIVER_KM = 0.05
+BORDER_TOL_DEG = 0.001   # ~110 m: how close two admin boundaries must be to count as shared
 
 # Degree-space buffers: within ~1% of the stated km at Sabah's latitudes (4-7 N).
 BUFFER_DEG = BUFFER_KM / KM_PER_DEG
@@ -66,29 +74,39 @@ REGIONS = {
     "labuan": {"iso": "MY-15", "names": {"Labuan", "Wilayah Persekutuan Labuan",
                                          "W.P. Labuan", "Federal Territory of Labuan"}},
 }
+# Context-only regions: used to say WHERE cross-border tie geometry may be kept. Never
+# part of the study area and never mapped. Sarawak is the only one: the Lawas tie runs
+# Sabah -> Sarawak, so Brunei and Kalimantan are deliberately NOT context regions.
+CONTEXT_REGIONS = {"sarawak": {"iso": "MY-13", "names": {"Sarawak"}}}
 POWER_VALUES = {"plant", "substation", "generator", "line", "cable"}
 
 
 def region_of(tags):
-    """Region key if these tags describe a study-region admin_level=4 boundary."""
+    """Region key if these tags describe a study or context admin_level=4 boundary."""
     if tags.get("boundary") != "administrative" or tags.get("admin_level") != "4":
         return None, None
-    for key, r in REGIONS.items():
+    allr = {**REGIONS, **CONTEXT_REGIONS}
+    for key, r in allr.items():
         if tags.get("ISO3166-2") == r["iso"]:
             return key, "iso"
-    for key, r in REGIONS.items():
+    for key, r in allr.items():
         if tags.get("name") in r["names"] or tags.get("name:en") in r["names"]:
             return key, "name"
     return None, None
 
 
 def choose_region_relations(candidates):
-    """candidates: list of (region, how, rel_id). One relation per region, else abort."""
+    """candidates: list of (region, how, rel_id). Exactly one relation per study region
+    (else abort). A context region (Sarawak) is optional: if absent, tie context is
+    disabled with a warning; if ambiguous, abort."""
     out = {}
-    for key in REGIONS:
+    for key in list(REGIONS) + list(CONTEXT_REGIONS):
         c = [x for x in candidates if x[0] == key]
         iso = [x for x in c if x[1] == "iso"]
         pick = iso if iso else c
+        if key in CONTEXT_REGIONS and not pick:
+            print(f"WARNING: context region '{key}' not found; Sabah-Sarawak tie context disabled")
+            continue
         if len(pick) != 1:
             raise SystemExit(f"region '{key}': expected exactly 1 boundary relation, "
                              f"found {[x[2] for x in pick]}")
@@ -313,13 +331,40 @@ def facility_point(el):
 
 # ============================ study area ============================
 class Area:
-    """Sabah + Labuan polygons, the general buffer and the wider cross-border tie buffer."""
+    """Study area = Sabah + Labuan (+ general 5 km buffer). Kept SEPARATE from it is the
+    Sabah-Sarawak tie zone: the part of SARAWAK (never Brunei/Kalimantan, never around
+    Labuan) within TIE_BUFFER_KM of the Sabah-Sarawak shared border. Only a >=132 kV way
+    that really crosses from Sabah into Sarawak (or one pinned via tie_way_ids) may use it."""
 
-    def __init__(self, regions, buffer_deg=BUFFER_DEG, tie_deg=TIE_BUFFER_DEG):
+    def __init__(self, regions, context=None, buffer_deg=BUFFER_DEG, tie_deg=TIE_BUFFER_DEG,
+                 tie_way_ids=None, border_tol_deg=BORDER_TOL_DEG):
         self.regions = regions
         self.study = unary_union(list(regions.values()))
         self.buffered = self.study.buffer(buffer_deg)
-        self.tie = self.study.buffer(tie_deg)
+        self.sabah = regions.get("sabah")
+        self.sarawak = (context or {}).get("sarawak")
+        self.tie_way_ids = set(tie_way_ids) if tie_way_ids else None
+        self.shared_border = self.tie_zone = None
+        self.clip_hv = self.buffered
+        if self.sabah is not None and self.sarawak is not None:
+            border = self.sabah.boundary.intersection(self.sarawak.buffer(border_tol_deg))
+            if not border.is_empty:
+                self.shared_border = border
+                self.tie_zone = self.sarawak.intersection(border.buffer(tie_deg))
+                self.clip_hv = self.buffered.union(self.tie_zone)
+        for g in (self.buffered, self.sabah, self.sarawak, *regions.values()):
+            if g is not None:
+                shapely.prepare(g)   # many point/line tests against big polygons
+
+    def border_km(self):
+        return geom_length_km(self.shared_border) if self.shared_border is not None else 0.0
+
+    def tie_eligible(self, full, vmax, way_id):
+        if vmax < TIE_KV or self.tie_zone is None:
+            return False
+        if self.tie_way_ids is not None:
+            return way_id in self.tie_way_ids
+        return full.intersects(self.sabah) and full.intersects(self.sarawak)
 
     def point_label(self, pt):
         for key, g in self.regions.items():
@@ -328,12 +373,13 @@ class Area:
         return "buffer_zone_outside_study_area" if self.buffered.covers(pt) else None
 
 
-def classify_line(full, area, vmax):
+def classify_line(full, area, vmax, way_id=None):
     """Clip a way. Returns None if nothing usable remains, else a dict with the clipped
     line geometry, a geographic label and per-zone mapped way-km."""
     if not full.intersects(area.buffered):
         return None
-    clip = area.tie if vmax >= TIE_KV else area.buffered
+    tie = area.tie_eligible(full, vmax, way_id)
+    clip = area.clip_hv if tie else area.buffered
     kept = only_lines(full.intersection(clip))
     if kept is None:
         return None  # degenerate: touched the clip area at a point or along nothing usable
@@ -346,9 +392,10 @@ def classify_line(full, area, vmax):
         label = "inside_" + max(km, key=km.get)
     else:
         label = "crosses_study_area_boundary"
+    tie_km = geom_length_km(kept.difference(area.buffered)) if tie else 0.0
     return {"geom": kept, "label": label, "km_by_region": km, "km_inside_study": inside,
-            "km_outside_study": outside,
-            "km_beyond_5km_buffer": geom_length_km(kept.difference(area.buffered)),
+            "km_outside_study": outside, "tie_context_km": tie_km,
+            "tie_context_region": "sarawak" if tie_km >= SLIVER_KM else None,
             "clipped": not clip.covers(full)}
 
 
@@ -384,6 +431,7 @@ def build_dataset(raws, area, core_label="core_query"):
     ways = Counter()
     line_cov, plants_by_src, gen_by_src, sub_kv = Counter(), Counter(), Counter(), Counter()
     where, names, features = defaultdict(Counter), [], []
+    tie_candidates = []
 
     for (typ, eid), (el, found_via) in found.items():
         t = el.get("tags", {})
@@ -414,7 +462,7 @@ def build_dataset(raws, area, core_label="core_query"):
                 st["line_degenerate"] += 1
                 continue
             full = LineString(pts)
-            c = classify_line(full, area, vmax)
+            c = classify_line(full, area, vmax, eid)
             if c is None:
                 st["line_dropped_outside_buffer_or_degenerate"] += 1
                 continue
@@ -426,8 +474,12 @@ def build_dataset(raws, area, core_label="core_query"):
             where["line"][c["label"]] += 1
             km_sabah[key] += c["km_by_region"].get("sabah", 0.0)
             km_labuan[key] += c["km_by_region"].get("labuan", 0.0)
-            km_buf[key] += max(c["km_outside_study"] - c["km_beyond_5km_buffer"], 0.0)
-            km_tie[key] += c["km_beyond_5km_buffer"]
+            km_buf[key] += max(c["km_outside_study"] - c["tie_context_km"], 0.0)
+            km_tie[key] += c["tie_context_km"]
+            if c["tie_context_region"]:
+                tie_candidates.append({"osm_ref": f"way/{eid}", "name": t.get("name"), "ref": t.get("ref"),
+                                       "voltage_raw": t.get("voltage"), "tie_km": round(c["tie_context_km"], 1),
+                                       "pinned": bool(area.tie_way_ids)})
             ways[key] += 1
             st["line_clipped"] += c["clipped"]
             line_cov["total"] += 1
@@ -441,7 +493,8 @@ def build_dataset(raws, area, core_label="core_query"):
                 "mapped_way_km_in_sabah": round(c["km_by_region"].get("sabah", 0.0), 2),
                 "mapped_way_km_in_labuan": round(c["km_by_region"].get("labuan", 0.0), 2),
                 "mapped_way_km_outside_study_area": round(c["km_outside_study"], 2),
-                "cross_border_tie_context_km": round(c["km_beyond_5km_buffer"], 2),
+                "tie_context_km": round(c["tie_context_km"], 2),
+                "tie_context_region": c["tie_context_region"],
                 "osm_way_km_total": round(geom_length_km(full), 2),
                 "geometry_clipped": c["clipped"]}})
             continue
@@ -507,7 +560,7 @@ def build_dataset(raws, area, core_label="core_query"):
                 "output_mw": mw, "output_raw": raw, "output_status": note}})
 
     report = dict(stats=st, km_sabah=km_sabah, km_labuan=km_labuan, km_buf=km_buf, km_tie=km_tie,
-                  ways=ways, line_cov=line_cov, plants_by_src=plants_by_src,
+                  ways=ways, tie_candidates=tie_candidates, line_cov=line_cov, plants_by_src=plants_by_src,
                   gen_by_src=gen_by_src, sub_kv=sub_kv, where=where, names=names,
                   n_found=len(found),
                   n_buffer_only_query=sum(1 for v in found.values() if v[1] == "buffer_query_only"))
@@ -531,10 +584,21 @@ def pbf_header_info(path):
         r.close()
 
 
-def read_pbf(path):
-    """Read a PBF with pyosmium into Overpass-style element dicts.
-    Returns (power_elements, boundary_elements, region_candidates)."""
+def read_pbf(path, location_index="flex_mem"):
+    """Read a PBF with pyosmium into Overpass-style element dicts, counting every gap.
+    Returns (power_elements, boundary_elements, region_candidates, gaps).
+
+    gaps never gets silently dropped: ways with unresolved node locations are SKIPPED
+    (not partially kept) and recorded, as are relation member ways that are absent from
+    the file. location_index is a pyosmium storage string, e.g. 'flex_mem' (default,
+    RAM) or 'sparse_file_array,/path/to/idx' / 'dense_file_array,/path' (disk-backed)."""
     import osmium
+    gaps = {"power_ways_skipped_missing_nodes": 0, "missing_node_refs_in_power_ways": 0,
+            "boundary_member_ways_skipped_missing_nodes": 0, "missing_node_refs_in_boundary_ways": 0,
+            "boundary_member_ways_absent_from_file": 0,
+            "power_relation_member_ways_absent_or_skipped": 0,
+            "skipped_power_ways": [],          # [{osm_ref, power, voltage, name, partial_points}]
+            "boundary_gaps": []}               # [{region, relation_id, ...}] filled below
     # Pass A: relations only -> power relations + region boundary relations.
     rels, candidates, need_ways = {}, [], set()
     for r in osmium.FileProcessor(str(path), osmium.osm.RELATION):
@@ -547,56 +611,154 @@ def read_pbf(path):
                 candidates.append((region, how, r.id))
             need_ways.update(ref for typ, ref, _ in members if typ == "w")
     # Pass B: nodes + ways, with node locations resolved.
-    elements, way_geom = [], {}
-    fp = osmium.FileProcessor(str(path), osmium.osm.NODE | osmium.osm.WAY).with_locations()
+    elements, way_geom, way_bad = [], {}, {}
+    fp = osmium.FileProcessor(str(path), osmium.osm.NODE | osmium.osm.WAY).with_locations(location_index)
     for o in fp:
         if o.is_node():
             if o.tags.get("power") in POWER_VALUES:
                 elements.append({"type": "node", "id": o.id, "lat": o.location.lat,
                                  "lon": o.location.lon, "tags": tags_dict(o)})
-        else:
-            is_power = o.tags.get("power") in POWER_VALUES
-            if is_power or o.id in need_ways:
-                try:
-                    geom = [{"lon": n.location.lon, "lat": n.location.lat} for n in o.nodes]
-                except Exception:  # noqa: BLE001  (missing node in a regional extract)
-                    continue
-                way_geom[o.id] = geom
-                if is_power:
-                    elements.append({"type": "way", "id": o.id, "tags": tags_dict(o), "geometry": geom})
+            continue
+        is_power = o.tags.get("power") in POWER_VALUES
+        if not (is_power or o.id in need_ways):
+            continue
+        geom, missing = [], 0
+        for n in o.nodes:
+            try:
+                ok = n.location.valid()
+            except Exception:  # noqa: BLE001
+                ok = False
+            if ok:
+                geom.append({"lon": n.location.lon, "lat": n.location.lat})
+            else:
+                missing += 1
+        if missing:
+            way_bad[o.id] = missing
+            if o.id in need_ways:
+                gaps["missing_node_refs_in_boundary_ways"] += missing
+            if is_power:
+                gaps["power_ways_skipped_missing_nodes"] += 1
+                gaps["missing_node_refs_in_power_ways"] += missing
+                if len(gaps["skipped_power_ways"]) < 5000:
+                    gaps["skipped_power_ways"].append({
+                        "osm_ref": f"way/{o.id}", "power": o.tags.get("power"), "voltage": o.tags.get("voltage"),
+                        "name": o.tags.get("name"), "missing_nodes": missing, "partial_points": geom})
+            continue                      # skipped, never kept half-resolved
+        way_geom[o.id] = geom
+        if is_power:
+            elements.append({"type": "way", "id": o.id, "tags": tags_dict(o), "geometry": geom})
     boundary = []
     for rid, (tg, members, region) in rels.items():
-        mem = [{"type": "way", "role": role, "geometry": way_geom[ref]}
-               for typ, ref, role in members if typ == "w" and ref in way_geom]
+        mem, absent, bad = [], 0, 0
+        for typ, ref, role in members:
+            if typ != "w":
+                continue
+            if ref in way_geom:
+                mem.append({"type": "way", "role": role, "geometry": way_geom[ref]})
+            elif ref in way_bad:
+                bad += 1
+            else:
+                absent += 1
         el = {"type": "relation", "id": rid, "tags": tg, "members": mem}
         if region:
             boundary.append(el)
+            gaps["boundary_member_ways_skipped_missing_nodes"] += bad
+            gaps["boundary_member_ways_absent_from_file"] += absent
+            if bad or absent:
+                gaps["boundary_gaps"].append({"region": region, "relation_id": rid,
+                                              "member_ways_skipped_missing_nodes": bad,
+                                              "member_ways_absent_from_file": absent})
         if tg.get("power") in POWER_VALUES:
+            gaps["power_relation_member_ways_absent_or_skipped"] += bad + absent
             elements.append(el)
-    return elements, boundary, candidates
+    return elements, boundary, candidates, gaps
 
 
-def download_pbf(dest, url=PBF_URL):
-    """Stream the Geofabrik extract to dest and verify against the published .md5."""
+def assess_completeness(gaps, area):
+    """Turn raw gap counts into an explicit verdict. A skipped power way counts as
+    'near the study area' if any of its resolved nodes lies in the clip zone (a way with
+    no resolved nodes cannot be placed and is counted as unlocatable)."""
+    near, unlocatable = [], 0
+    for w in gaps["skipped_power_ways"]:
+        pts = w["partial_points"]
+        if not pts:
+            unlocatable += 1
+            continue
+        if any(area.clip_hv.covers(Point(p["lon"], p["lat"])) for p in pts):
+            near.append(w)
+    study_bad = [g for g in gaps["boundary_gaps"] if g["region"] in REGIONS]
+    ctx_bad = [g for g in gaps["boundary_gaps"] if g["region"] in CONTEXT_REGIONS]
+    reasons = []
+    if study_bad:
+        reasons.append(f"Sabah/Labuan boundary members missing: {study_bad}")
+    if near:
+        reasons.append(f"{len(near)} power way(s) skipped for missing nodes lie near the study area")
+    if unlocatable:
+        reasons.append(f"{unlocatable} skipped power way(s) have no resolvable node (cannot be located)")
+    if gaps["power_relation_member_ways_absent_or_skipped"]:
+        reasons.append(f"{gaps['power_relation_member_ways_absent_or_skipped']} power-relation member way(s) "
+                       "absent/skipped (facility footprints may be incomplete)")
+    if ctx_bad:
+        reasons.append(f"Sarawak (context) boundary incomplete: {ctx_bad}; tie zone may be wrong")
+    return {"status": "INCOMPLETE" if reasons else "NO_GAPS_DETECTED_IN_EXTRACT",
+            "reasons": reasons, "skipped_power_ways_near_study_area": near[:50],
+            "skipped_power_ways_near_study_area_count": len(near),
+            "skipped_power_ways_unlocatable": unlocatable,
+            "note": "Only describes gaps inside this PBF. Features missing from OSM itself, or outside "
+                    "the Geofabrik extract polygon, cannot be detected here."}
+
+
+class DownloadError(RuntimeError):
+    pass
+
+
+def download_pbf(dest, url=PBF_URL, opener=urllib.request.urlopen, chunk=1 << 20):
+    """Download to dest.part, verify, then promote atomically.
+      - interrupted/failed transfer or truncated size: .part deleted, dest untouched
+      - published .md5 sidecar present: must match, else .part deleted + DownloadError
+      - sidecar unavailable: loud warning; file is promoted but marked UNVERIFIED
+    Writes dest.meta.json with sha256, md5, size, Last-Modified and verification status."""
     dest.parent.mkdir(parents=True, exist_ok=True)
-    md5 = hashlib.md5()
-    req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
-    with urllib.request.urlopen(req, timeout=120) as r, open(dest, "wb") as f:
-        meta = {"url": url, "last_modified": r.headers.get("Last-Modified"),
-                "content_length": r.headers.get("Content-Length")}
-        while chunk := r.read(1 << 20):
-            f.write(chunk)
-            md5.update(chunk)
+    part = dest.with_name(dest.name + ".part")
+    md5, sha = hashlib.md5(), hashlib.sha256()
+    size = 0
     try:
-        req = urllib.request.Request(url + ".md5", headers={"User-Agent": USER_AGENT})
-        expected = urllib.request.urlopen(req, timeout=60).read().split()[0].decode()
-        if expected != md5.hexdigest():
-            raise SystemExit(f"md5 mismatch: got {md5.hexdigest()} expected {expected}")
-        meta["md5_verified"] = True
-    except urllib.error.URLError:
-        meta["md5_verified"] = False
-    dest.with_suffix(dest.suffix + ".meta.json").write_text(json.dumps(meta))
-    return meta
+        with opener(urllib.request.Request(url, headers={"User-Agent": USER_AGENT}), timeout=120) as r, \
+                open(part, "wb") as out:
+            meta = {"url": url, "last_modified": r.headers.get("Last-Modified"),
+                    "content_length": r.headers.get("Content-Length")}
+            while True:
+                buf = r.read(chunk)
+                if not buf:
+                    break
+                out.write(buf)
+                md5.update(buf)
+                sha.update(buf)
+                size += len(buf)
+        if meta["content_length"] and int(meta["content_length"]) != size:
+            raise DownloadError(f"truncated download: got {size} of {meta['content_length']} bytes")
+        expected = None
+        try:
+            with opener(urllib.request.Request(url + ".md5", headers={"User-Agent": USER_AGENT}), timeout=60) as r2:
+                expected = r2.read().split()[0].decode()
+        except Exception as e:  # noqa: BLE001
+            print("\n" + "!" * 72 + f"\n!! WARNING: could not fetch the MD5 checksum sidecar ({e}).\n"
+                  "!! The PBF is UNVERIFIED: integrity is NOT confirmed. SHA-256 recorded below.\n"
+                  + "!" * 72 + "\n", file=sys.stderr)
+        if expected is not None and expected != md5.hexdigest():
+            raise DownloadError(f"MD5 mismatch: computed {md5.hexdigest()} published {expected}")
+        meta.update(md5=md5.hexdigest(), sha256=sha.hexdigest(), bytes=size,
+                    integrity="MD5_VERIFIED" if expected is not None else "UNVERIFIED_NO_CHECKSUM",
+                    md5_published=expected,
+                    downloaded_utc=datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"))
+        import os
+        os.replace(part, dest)
+        meta_path = dest.with_name(dest.name + ".meta.json")
+        meta_path.write_text(json.dumps(meta, indent=1))
+        return meta
+    finally:
+        if part.exists():
+            part.unlink()      # never leave an incomplete/unverified .part behind
 
 
 def sha256(path):
@@ -692,39 +854,94 @@ def report_text(rep, area_info):
     return "\n".join(L)
 
 
+def peak_rss_mb():
+    import resource
+    return resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024.0   # KB on Linux
+
+
+def load_integrity(pbf):
+    """Integrity record for the PBF: sidecar written by download_pbf, else 'unknown'."""
+    side = pbf.with_name(pbf.name + ".meta.json")
+    if side.exists():
+        m = json.loads(side.read_text())
+        return {"integrity": m.get("integrity", "UNKNOWN"), "md5_published": m.get("md5_published"),
+                "last_modified": m.get("last_modified"), "downloaded_utc": m.get("downloaded_utc")}
+    return {"integrity": "UNVERIFIED_NO_DOWNLOAD_RECORD",
+            "note": "file was not fetched by this script; no published checksum was compared"}
+
+
+def banner(lines, char="!"):
+    w = max(len(x) for x in lines) + 6
+    return "\n".join([char * w] + [f"{char*2} {x}" for x in lines] + [char * w])
+
+
 def main():
+    import time as _t
+    t0 = _t.perf_counter()
     ap = argparse.ArgumentParser()
     ap.add_argument("--source", choices=["pbf", "overpass"], default="pbf")
     ap.add_argument("--pbf", type=Path, default=DEFAULT_PBF)
     ap.add_argument("--download", action="store_true", help="fetch the Geofabrik PBF first")
+    ap.add_argument("--location-index", default="flex_mem",
+                    help="pyosmium node-location cache: flex_mem (RAM, default) or e.g. "
+                         "'sparse_file_array,data/raw/nodes.idx' / 'dense_file_array,PATH' (disk)")
+    ap.add_argument("--tie-way-ids", default="",
+                    help="comma-separated OSM way ids of the Sabah-Sarawak interconnection; when given, "
+                         "ONLY these ways get the tie extension (a specifically identified corridor)")
+    ap.add_argument("--allow-incomplete-boundary", action="store_true",
+                    help="continue even if a Sabah/Labuan boundary member way is missing (NOT recommended)")
+    ap.add_argument("--report", type=Path, default=ROOT / "data" / "extraction_report.json")
     ap.add_argument("--endpoint", default=OVERPASS_DEFAULT)
     args = ap.parse_args()
+    tie_ids = {int(x) for x in args.tie_way_ids.split(",") if x.strip()}
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-    provenance = {"fetched_or_processed_utc": stamp}
+    provenance, timings, gaps = {"fetched_or_processed_utc": stamp}, {}, None
 
     if args.source == "pbf":
         if args.download:
             print(f"downloading {PBF_URL} ...")
-            provenance["download"] = download_pbf(args.pbf)
+            tt = _t.perf_counter()
+            dl = download_pbf(args.pbf)
+            timings["download_s"] = round(_t.perf_counter() - tt, 1)
+            print(f"downloaded {dl['bytes']/1e6:.0f} MB, integrity={dl['integrity']}")
         if not args.pbf.exists():
             raise SystemExit(f"{args.pbf} not found; run with --download (needs download.geofabrik.de)")
-        print(f"reading {args.pbf.name} ({args.pbf.stat().st_size/1e6:.0f} MB) ...")
+        integ = load_integrity(args.pbf)
+        print(f"reading {args.pbf.name} ({args.pbf.stat().st_size/1e6:.0f} MB), "
+              f"location index = {args.location_index} ...")
         hdr = pbf_header_info(args.pbf)
+        tt = _t.perf_counter()
+        sha = sha256(args.pbf)
+        timings["sha256_s"] = round(_t.perf_counter() - tt, 1)
         provenance.update(source="Geofabrik Malaysia-Singapore-Brunei extract (OSM PBF)",
-                          pbf_file=args.pbf.name, pbf_bytes=args.pbf.stat().st_size,
-                          pbf_sha256=sha256(args.pbf), pbf_header=hdr,
+                          pbf_file=args.pbf.name, pbf_bytes=args.pbf.stat().st_size, pbf_sha256=sha,
+                          pbf_integrity=integ, pbf_header=hdr, location_index=args.location_index,
                           osm_extract_timestamp=hdr["osmosis_replication_timestamp"])
-        elements, boundary_els, cands = read_pbf(args.pbf)
+        if not integ["integrity"].startswith("MD5_VERIFIED"):
+            print(banner(["PBF INTEGRITY NOT CONFIRMED: " + integ["integrity"],
+                          "No published MD5 was matched. Results below are UNVERIFIED input."]), file=sys.stderr)
+        tt = _t.perf_counter()
+        elements, boundary_els, cands, gaps = read_pbf(args.pbf, args.location_index)
+        timings["read_pbf_s"] = round(_t.perf_counter() - tt, 1)
         picks = choose_region_relations(cands)
         raws, core_label = {"core": {"elements": elements}, "buffer": {"elements": []}}, "pbf_extract"
+        study_bad = [g for g in gaps["boundary_gaps"] if g["region"] in REGIONS]
+        if study_bad and not args.allow_incomplete_boundary:
+            raise SystemExit(banner([f"ABORT: Sabah/Labuan boundary members missing: {study_bad}",
+                                     "The study polygon would be wrong. Use a complete extract, or "
+                                     "--allow-incomplete-boundary to proceed knowingly."]))
     else:
         picks, boundary_els, core, buf = overpass_raws(args.endpoint)
         raws, core_label = {"core": core, "buffer": buf}, "core_query"
         ts = (core.get("osm3s") or {}).get("timestamp_osm_base")
         provenance.update(source=f"Overpass {args.endpoint}", osm_extract_timestamp=ts)
 
-    regions, infos = build_region_geometries(boundary_els, picks)
-    area = Area(regions)
+    tt = _t.perf_counter()
+    geoms, infos = build_region_geometries(boundary_els, picks)
+    regions = {k: g for k, g in geoms.items() if k in REGIONS}
+    context = {k: g for k, g in geoms.items() if k in CONTEXT_REGIONS}
+    area = Area(regions, context, tie_way_ids=tie_ids or None)
+    timings["boundaries_s"] = round(_t.perf_counter() - tt, 1)
     print("\nboundary reconstruction:")
     for k, i in infos.items():
         print(f"  {k}: relation {i['relation_id']} (matched by {i['matched_by']}); "
@@ -733,34 +950,69 @@ def main():
               f"unclosed/invalid pieces={i['unclosed_or_invalid_pieces']}")
         if i["unclosed_or_invalid_pieces"]:
             print(f"  WARNING: {k} boundary had unclosed/invalid pieces; check clipping near its edge")
+    print(f"Sabah-Sarawak shared border identified: {area.border_km():.0f} km "
+          f"({'tie zone ACTIVE' if area.tie_zone is not None else 'tie context DISABLED'}; "
+          f"{'pinned to way ids ' + str(sorted(tie_ids)) if tie_ids else 'rule: >=132 kV way crossing Sabah->Sarawak'})")
 
+    tt = _t.perf_counter()
     features, rep = build_dataset(raws, area, core_label)
-    fc = {"type": "FeatureCollection",
-          "metadata": {
-              **provenance, "license": "ODbL 1.0", "attribution": "(c) OpenStreetMap contributors",
-              "regions": {k: {"relation_id": i["relation_id"], "matched_by": i["matched_by"]}
-                          for k, i in infos.items()},
-              "scope": f"Sabah + W.P. Labuan admin_level=4 boundaries, {BUFFER_KM:g} km buffer; "
-                       f">={TIE_KV:g} kV ways touching that buffer are kept to {TIE_BUFFER_KM:g} km as "
-                       "Sabah-Sarawak tie context only. Sarawak/Brunei/Kalimantan networks are NOT mapped.",
-              "filters": f"lines/cables >= {MIN_KV:g} kV (max tagged voltage); all plants; substations "
-                         f">= {MIN_KV:g} kV or named without voltage; generators >= {MIN_GEN_MW:g} MW; "
-                         f"geometry simplified ~{SIMPLIFY_DEG} deg",
-              "notes": ["Voltages are as tagged in OSM; check voltage_tag_clean / voltage_unit_ambiguous / "
-                        "voltage_partly_unparsed before presenting any voltage as a transmission voltage.",
-                        "Facility points: representative_point() of a rebuilt footprint when possible, "
-                        "else bbox_center fallback; OSM node positions are as mapped, not surveyed.",
-                        "Lengths are mapped way-km, not circuit-km.",
-                        "found_via is query provenance only; area_location is the geographic label."]},
-          "features": features}
+    timings["filter_clip_s"] = round(_t.perf_counter() - tt, 1)
+    completeness = assess_completeness(gaps, area) if gaps else {"status": "NOT_ASSESSED_OVERPASS_SOURCE"}
+    timings["total_s"] = round(_t.perf_counter() - t0, 1)
+    perf = {"peak_rss_mb": round(peak_rss_mb()), "timings_s": timings, "location_index": args.location_index}
+
+    meta = {**provenance, "license": "ODbL 1.0", "attribution": "(c) OpenStreetMap contributors",
+            "regions": {k: {"relation_id": i["relation_id"], "matched_by": i["matched_by"]}
+                        for k, i in infos.items()},
+            "extraction_completeness": completeness["status"], "performance": perf,
+            "scope": f"Sabah + W.P. Labuan admin_level=4 boundaries + {BUFFER_KM:g} km buffer. Separately, "
+                     f">={TIE_KV:g} kV ways that cross from Sabah into Sarawak are kept inside Sarawak up to "
+                     f"{TIE_BUFFER_KM:g} km of the Sabah-Sarawak border as tie context only (never around Labuan, "
+                     "Brunei or Kalimantan). Sarawak/Brunei/Kalimantan networks are NOT mapped.",
+            "filters": f"lines/cables >= {MIN_KV:g} kV (max tagged voltage); all plants; substations "
+                       f">= {MIN_KV:g} kV or named without voltage; generators >= {MIN_GEN_MW:g} MW; "
+                       f"geometry simplified ~{SIMPLIFY_DEG} deg",
+            "notes": ["Voltages are as tagged in OSM; check voltage_tag_clean / voltage_unit_ambiguous / "
+                      "voltage_partly_unparsed before presenting any voltage as a transmission voltage.",
+                      "Facility points: representative_point() of a rebuilt footprint when possible, "
+                      "else bbox_center fallback; OSM node positions are as mapped, not surveyed.",
+                      "Lengths are mapped way-km, not circuit-km.",
+                      "found_via is provenance only; area_location is the geographic label."]}
+    fc = {"type": "FeatureCollection", "metadata": meta, "features": features}
     OUT.write_text(json.dumps(fc, separators=(",", ":")))
     size_mb = OUT.stat().st_size / 1e6
 
+    kinds = Counter(f["properties"]["kind"] for f in features)
+    audit = {"metadata": meta, "feature_counts": dict(kinds), "output_mb": round(size_mb, 3),
+             "stats": dict(rep["stats"]), "labels": {k: dict(v) for k, v in rep["where"].items()},
+             "mapped_way_km": [{"max_kv": k[0], "voltage_tag_clean": k[1], "ways": rep["ways"][k],
+                                "sabah_km": round(rep["km_sabah"][k], 1), "labuan_km": round(rep["km_labuan"][k], 1),
+                                "buffer_km": round(rep["km_buf"][k], 1), "tie_context_km": round(rep["km_tie"][k], 1)}
+                               for k in sorted(rep["ways"], key=lambda k: (-k[0], k[1]))],
+             "tie_context_ways": rep["tie_candidates"], "pbf_gaps": {k: v for k, v in (gaps or {}).items()
+                                                                       if k != "skipped_power_ways"},
+             "completeness": completeness, "boundaries": infos}
+    args.report.write_text(json.dumps(audit, indent=1, default=str))
+
     print(f"\nOSM extract timestamp: {provenance.get('osm_extract_timestamp') or 'NOT AVAILABLE in file header'}")
     print(report_text(rep, infos))
-    kinds = Counter(f["properties"]["kind"] for f in features)
+    print("\nSabah-Sarawak tie-context ways (candidates for --tie-way-ids pinning):")
+    for c in rep["tie_candidates"]:
+        print(f"  {c}")
+    if not rep["tie_candidates"]:
+        print("  (none found)")
+    print("\nEXTRACTION COMPLETENESS (gaps inside the PBF):")
+    if gaps:
+        print({k: v for k, v in gaps.items() if k not in ("skipped_power_ways", "boundary_gaps")})
+        print(f"  boundary gaps: {gaps['boundary_gaps']}")
+    print(f"  verdict: {completeness['status']}")
+    for r in completeness.get("reasons", []):
+        print(f"   - {r}")
+    if completeness["status"] == "INCOMPLETE":
+        print(banner(["EXTRACTION INCOMPLETE - do not present this dataset as complete"]), file=sys.stderr)
+    print(f"\nperformance: peak RSS {perf['peak_rss_mb']} MB; timings {timings}")
     print(f"\nfeatures written: {dict(kinds)} total={len(features)}")
-    print(f"output: {OUT.relative_to(ROOT)} = {size_mb:.2f} MB")
+    print(f"output: {OUT.relative_to(ROOT)} = {size_mb:.2f} MB; audit report: {args.report.relative_to(ROOT)}")
     if size_mb > 2:
         print("WARNING: over the ~2 MB target; raise SIMPLIFY_DEG or tighten filters")
     probes = ["Sepangar", "Kimanis", "Segaliud", "Kolopis", "Lahad Datu", "Sandakan", "Tawau", "Tenom",
