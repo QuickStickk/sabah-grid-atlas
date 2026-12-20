@@ -9,7 +9,7 @@ An `Operational` here means an independent source lists the facility as existing
 | OSM ref | OSM name | OSM source / output | Region | Status | Independent evidence | Discrepancy / note |
 |---|---|---|---|---|---|---|
 | relation/15446327 | Tadau LSS | solar / 50 MW | inside_sabah | Operational | S01: LSS Tadau 50 MW (Suria 2.0 + Lumina 48.0) |  |
-| relation/16204619 | Ranhill Powertron I & II | gas / yes | inside_sabah | Unverified | none | Relation 'Ranhill Powertron I & II' may duplicate the Teluk Salut and Rugading polygons |
+| relation/16204619 | Ranhill Powertron I & II | gas / yes | inside_sabah | Unverified | none | Relation 'Ranhill Powertron I & II' may duplicate the Teluk Salut and Rugading polygons; S01 label-to-site match unresolved |
 | relation/18183964 | Stesen Solar Hibrid Pulau Menampilik | unknown / None | inside_sabah | Unverified | none | no independent source retrieved in this research pass |
 | way/1088825442 | Stesen Janakuasa Sandakan | oil / 36 MW | inside_sabah | Operational | S01: 'SESB SJ Sandakan' (GT Batu Sapi & GT Gantisan, diesel 53.4 MW label) | OSM 36 MW / 'oil' vs 53.4 MW; S01 lists two gas turbines at two sites |
 | way/1139085568 | Serudong Power Sdn. Bhd. | diesel / None | inside_sabah | Operational | S01 note 5: Serudong (33 MW) recommissioned in 2022 | OSM has no output tag |
@@ -31,9 +31,9 @@ An `Operational` here means an independent source lists the facility as existing
 | way/1329773689 | (unnamed) | solar / None | inside_sabah | Unverified | none | no independent source retrieved in this research pass |
 | way/1455366530 | (unnamed) | solar / yes | buffer_zone_outside_study_area | Unverified | none | no independent source retrieved in this research pass |
 | way/320403769 | Tenom Pangi Power Plant | hydro / 72.56 MW | inside_sabah | Operational | S01 SE-RAMP 2040 map: 'SESB Tenom Pangi HEP' (existing, 2021) | OSM 72.56 MW vs a 66.9 MW label near it in SE-RAMP (label attribution ambiguous; nameplate vs dependable unknown) |
-| way/399307612 | Rugading Power Plant | gas / 190 MW | inside_sabah | Operational | S01: IPP 'RPII' CCGT gas 190.0 MW | Rugading = RPII is an inference from OSM operator tag, not stated in S01 |
+| way/399307612 | Rugading Power Plant | gas / 190 MW | inside_sabah | Unverified | S01 lists IPPs 'RPI' and 'RPII' (CCGT gas, 190.0 MW each) but no site names | OSM operator tag says 'Ranhill Powertron II'; match of this polygon to S01 'RPII' is inferred, not established. Not treated as a verified 190 MW plant |
 | way/399307648 | Sepangar Bay Power Plant | gas / 100 MW | inside_sabah | Operational | S01: IPP 'SBPC' CCGT gas 100.0 MW |  |
-| way/399307649 | Teluk Salut Power Plant | gas / 190 MW | inside_sabah | Operational | S01: IPP 'RPI' CCGT gas 190.0 MW | Teluk Salut = RPI is an inference; unconfirmed |
+| way/399307649 | Teluk Salut Power Plant | gas / 190 MW | inside_sabah | Unverified | S01 lists IPPs 'RPI' and 'RPII' (CCGT gas, 190.0 MW each) but no site names | OSM operator tag says 'Ranhill Powertron'; match to S01 'RPI' is inferred, not established. Not treated as a verified 190 MW plant |
 | way/536111915 | Sabah Electricity Sdn. Bhd. | unknown / None | inside_sabah | Unverified | none | no independent source retrieved in this research pass |
 | way/562298161 | SPR | gas / 100 MW | inside_sabah | Operational | S01: IPP 'SPR' CCGT gas 100.0 MW | Full name of SPR not stated in S01 |
 | way/562298162 | Kimanis Power Plant | gas / 285 MW | inside_sabah | Operational | S01: IPP 'KPSB' CCGT gas 285.0 MW | OSM operator 'Petronas' unverified; S01 names KPSB. A separate ~100 MW engine plant at Kimanis is reported by a vendor press release (S12) with no construction status: Unverified |
@@ -44,126 +44,129 @@ An `Operational` here means an independent source lists the facility as existing
 
 ## Substations (112)
 
-Role is a proposal from the name (SE-RAMP glossary) and tagged voltage. OSM `substation=*` values are shown but not trusted.
+Two independent columns. **Voltage class** comes only from the OSM voltage tag, split at 66 kV as in the ECoS Sabah Distribution Code (S20): Transmission System = 66 kV and above, Distribution System = below 66 kV. **Name-indicated role** comes only from the name (SE-RAMP glossary, S01). Neither establishes ownership, function or the true voltage of an individual site; OSM `substation=*` values are shown but not trusted.
 
-| OSM ref | Name | Tagged kV (raw) | OSM substation= | Proposed role | Basis |
-|---|---|---|---|---|---|
-| way/562298165 | Kimanis | 275000;132000 | transmission | Transmission (275 kV tagged) | Unverified (tag only) |
-| way/153631062 | Kolopis | 275000;132000 | transmission | Transmission (275 kV tagged) | Unverified (tag only) |
-| way/1285211558 | PMU Mengalong | 275000;132000 | transmission | Transmission: PMU (main intake) | S01 glossary: PMU = Pencawang Masuk Utama |
-| way/328415531 | Segaliud | 275000;132000 | transition | Transmission (275 kV tagged) | Unverified (tag only) |
-| way/450080688 | (unnamed) | 275000;132000 | transmission | Transmission (275 kV tagged) | Unverified (tag only) |
-| way/152730307 | Beaufort | 132000 | None | Transmission or generator grid connection (132 kV tagged) | Unverified (tag only) |
-| way/153147668 | Dam Road | 132000 | transmission | Transmission or generator grid connection (132 kV tagged) | Unverified (tag only) |
-| relation/14777099 | Inanam | 132000;33000;11000 | transmission | Transmission or generator grid connection (132 kV tagged) | Unverified (tag only) |
-| way/153704420 | Kalumpang | 132000 | transmission | Transmission or generator grid connection (132 kV tagged) | Unverified (tag only) |
-| way/535598914 | Keningau | 132000 | transmission | Transmission or generator grid connection (132 kV tagged) | Unverified (tag only) |
-| way/150166027 | Kota Belud | 132000 | transmission | Transmission or generator grid connection (132 kV tagged) | Unverified (tag only) |
-| way/149812789 | Kudat | 132000 | transmission | Transmission or generator grid connection (132 kV tagged) | Unverified (tag only) |
-| way/154092508 | Lahad Datu | 132000 | transmission | Transmission or generator grid connection (132 kV tagged) | Unverified (tag only) |
-| way/562259460 | Lokawi | 132000 | transmission | Transmission or generator grid connection (132 kV tagged) | Unverified (tag only) |
-| way/149851189 | Matunggong | 132000 | transmission | Transmission or generator grid connection (132 kV tagged) | Unverified (tag only) |
-| way/562227916 | Mengaris | 132000 | transmission | Transmission or generator grid connection (132 kV tagged) | Unverified (tag only) |
-| way/1289620886 | PMU Kota Kinabalu | 132000;33000;11000 | transmission | Transmission: PMU (main intake) | S01 glossary: PMU = Pencawang Masuk Utama |
-| way/1289261855 | PMU Minintod | 132000;33000 | transmission | Transmission: PMU (main intake) | S01 glossary: PMU = Pencawang Masuk Utama |
-| way/152593793 | Papar | 132000 | transmission | Transmission or generator grid connection (132 kV tagged) | Unverified (tag only) |
-| way/535295217 | Pencawang Masuk Utama Nabawan | 132000 | transmission | Transmission: PMU (main intake) | S01 glossary: PMU = Pencawang Masuk Utama |
-| way/399307633 | Powertron | 132000 | transmission | Transmission or generator grid connection (132 kV tagged) | Unverified (tag only) |
-| way/399307635 | Rogading | 132000 | transmission | Transmission or generator grid connection (132 kV tagged) | Unverified (tag only) |
-| way/562298167 | SPR | 132000 | transmission | Transmission or generator grid connection (132 kV tagged) | Unverified (tag only) |
-| way/328415534 | Semporna | 132000 | transmission | Transmission or generator grid connection (132 kV tagged) | Unverified (tag only) |
-| way/399307631 | Sepangar Bay Power | 132000 | transmission | Transmission or generator grid connection (132 kV tagged) | Unverified (tag only) |
-| way/320403741 | TNPG Pangi | 132000 | transmission | Transmission or generator grid connection (132 kV tagged) | Unverified (tag only) |
-| way/328415536 | Tawau | 132000 | transmission | Transmission or generator grid connection (132 kV tagged) | Unverified (tag only) |
-| way/562400935 | Tenom | 132000 | transmission | Transmission or generator grid connection (132 kV tagged) | Unverified (tag only) |
-| way/154092505 | Warisan | 132000 | transmission | Transmission or generator grid connection (132 kV tagged) | Unverified (tag only) |
-| way/1289261852 | (unnamed) | 132000 | cable-termination | Cable termination / transition point (not a full substation) | Unverified |
-| way/562224734 | (unnamed) | 132000 | transmission | Transmission or generator grid connection (132 kV tagged) | Unverified (tag only) |
-| way/562259458 | (unnamed) | 132000 | transmission | Transmission or generator grid connection (132 kV tagged) | Unverified (tag only) |
-| way/562424463 | (unnamed) | 132000 | None | Transmission or generator grid connection (132 kV tagged) | Unverified (tag only) |
-| way/562731234 | (unnamed) | 132000 | distribution | Transmission or generator grid connection (132 kV tagged) | Unverified (tag only) |
-| way/658357995 | (unnamed) | 132000 | transmission | Transmission or generator grid connection (132 kV tagged) | Unverified (tag only) |
-| way/691449725 | (unnamed) | 132000 | None | Transmission or generator grid connection (132 kV tagged) | Unverified (tag only) |
-| way/691449728 | (unnamed) | 132000 | None | Transmission or generator grid connection (132 kV tagged) | Unverified (tag only) |
-| way/1285148283 | Inanam 2 | 66000;11000 | transmission | Unknown: 66 kV is not in SE-RAMP's description of Sabah's grid | Unverified |
-| way/1297583573 | PMU Tuaran | 66000 | transmission | Transmission: PMU (main intake) | S01 glossary: PMU = Pencawang Masuk Utama |
-| way/1285444320 | (unnamed) | 66000 | cable_termination_area | Cable termination / transition point (not a full substation) | Unverified |
-| way/1285453792 | (unnamed) | 66000 | termination_single_phase | Cable termination / transition point (not a full substation) | Unverified |
-| way/1297583567 | (unnamed) | 66000 | transmission | Unknown: 66 kV is not in SE-RAMP's description of Sabah's grid | Unverified |
-| way/1285846737 | PPU Beluran | 33000;11000 | minor_distribution | Distribution: PPU (main distribution) | S01 glossary: PPU = Pencawang Pembahagian Utama |
-| way/1285563833 | PPU Kiawayan | 33000;11000 | minor_distribution | Distribution: PPU (main distribution) | S01 glossary: PPU = Pencawang Pembahagian Utama |
-| way/1286722500 | PPU Kimanis | 33000;11000 | minor_distribution | Distribution: PPU (main distribution) | S01 glossary: PPU = Pencawang Pembahagian Utama |
-| way/152262495 | PPU Kota Marudu | 33000;11000 | minor_distribution | Distribution: PPU (main distribution) | S01 glossary: PPU = Pencawang Pembahagian Utama |
-| way/1285608939 | PPU Lakut | 33000;11000 | minor_distribution | Distribution: PPU (main distribution) | S01 glossary: PPU = Pencawang Pembahagian Utama |
-| way/1285442963 | PPU Nawaban | 33000;11000 | minor_distribution | Distribution: PPU (main distribution) | S01 glossary: PPU = Pencawang Pembahagian Utama |
-| way/1285151074 | PPU Pegalan Keningau | 33000;11000 | minor_distribution | Distribution: PPU (main distribution) | S01 glossary: PPU = Pencawang Pembahagian Utama |
-| way/691383470 | Pencawang Mowtas | 33000 | None | Distribution (33 kV tagged) | Unverified (tag only) |
-| way/1329695402 | Pencawang Pembahagi Utama Manikar | 33000;11000 | distribution | Distribution (33 kV tagged) | Unverified (tag only) |
-| way/1089886544 | Pencawang Permai | 33000 | None | Distribution (33 kV tagged) | Unverified (tag only) |
-| way/1286722496 | (unnamed) | 33000 | cable-termination | Cable termination / transition point (not a full substation) | Unverified |
-| way/1286722498 | (unnamed) | 33000 | cable-termination | Cable termination / transition point (not a full substation) | Unverified |
-| way/1073045838 | D'Bayan Resident @ Sutera | None | distribution | Distribution (11 kV/415 V 'Pencawang'; voltage not tagged) | Unverified (name only) |
-| way/1075983403 | Grace Square | None | minor_distribution | Distribution (11 kV/415 V 'Pencawang'; voltage not tagged) | Unverified (name only) |
-| node/10095497080 | Joint Pit Nr.3 | None | transmission | Distribution (11 kV/415 V 'Pencawang'; voltage not tagged) | Unverified (name only) |
-| node/1611411327 | Mount Kinabalu Golf Course Complex No. 1 | None | None | Distribution (11 kV/415 V 'Pencawang'; voltage not tagged) | Unverified (name only) |
-| way/1120881790 | PD.Bola Dan Ragbi | None | distribution | Distribution (11 kV/415 V 'Pencawang'; voltage not tagged) | Unverified (name only) |
-| way/1575743745 | PPU Lingkudau | None | None | Distribution: PPU (main distribution) | S01 glossary: PPU = Pencawang Pembahagian Utama |
-| way/399307637 | Patau-Patau | None | transmission | Distribution (11 kV/415 V 'Pencawang'; voltage not tagged) | Unverified (name only) |
-| way/1583857855 | Pejabat SESB Cawangan Kinabatangan | None | None | Distribution (11 kV/415 V 'Pencawang'; voltage not tagged) | Unverified (name only) |
-| way/1360819024 | Pencanwang Elektrik Lazenda Nagalang Residence | None | distribution | Distribution (11 kV/415 V 'Pencawang'; voltage not tagged) | Unverified (name only) |
-| way/1361918087 | Pencawang | None | distribution | Distribution (11 kV/415 V 'Pencawang'; voltage not tagged) | Unverified (name only) |
-| way/1366726041 | Pencawang | None | distribution | Distribution (11 kV/415 V 'Pencawang'; voltage not tagged) | Unverified (name only) |
-| way/1360499570 | Pencawang Electrik Arena Nagalang Phase 1 | None | distribution | Distribution (11 kV/415 V 'Pencawang'; voltage not tagged) | Unverified (name only) |
-| way/1357217847 | Pencawang Electrik Hillford | None | distribution | Distribution (11 kV/415 V 'Pencawang'; voltage not tagged) | Unverified (name only) |
-| way/1360818919 | Pencawang Electrik Labuan International School | None | distribution | Distribution (11 kV/415 V 'Pencawang'; voltage not tagged) | Unverified (name only) |
-| way/1356855607 | Pencawang Electrik PPR Batu Arang | None | distribution | Distribution (11 kV/415 V 'Pencawang'; voltage not tagged) | Unverified (name only) |
-| way/1380307152 | Pencawang Elektrik CS Plaza | None | distribution | Distribution (11 kV/415 V 'Pencawang'; voltage not tagged) | Unverified (name only) |
-| way/1362828069 | Pencawang Elektrik Jalan Pesisir | None | distribution | Distribution (11 kV/415 V 'Pencawang'; voltage not tagged) | Unverified (name only) |
-| way/1366208626 | Pencawang Elektrik SK. Kerupang | None | distribution | Distribution (11 kV/415 V 'Pencawang'; voltage not tagged) | Unverified (name only) |
-| way/1380306769 | Pencawang Elektrik Tanjung Aru Nelayan | None | distribution | Distribution (11 kV/415 V 'Pencawang'; voltage not tagged) | Unverified (name only) |
-| way/1365142265 | Pencawang Gropoint Patau-Patau | None | distribution | Distribution (11 kV/415 V 'Pencawang'; voltage not tagged) | Unverified (name only) |
-| way/1191714221 | Pencawang I-Peak No.4 | None | None | Distribution (11 kV/415 V 'Pencawang'; voltage not tagged) | Unverified (name only) |
-| way/1363237130 | Pencawang Kg. Durian Tunjong | None | distribution | Distribution (11 kV/415 V 'Pencawang'; voltage not tagged) | Unverified (name only) |
-| way/1367627852 | Pencawang Lazenda Centre 1 | None | distribution | Distribution (11 kV/415 V 'Pencawang'; voltage not tagged) | Unverified (name only) |
-| way/1367628066 | Pencawang Lazenda Centre 2 | None | distribution | Distribution (11 kV/415 V 'Pencawang'; voltage not tagged) | Unverified (name only) |
-| way/1356546610 | Pencawang Lazenda II, Tanjung Aru | None | distribution | Distribution (11 kV/415 V 'Pencawang'; voltage not tagged) | Unverified (name only) |
-| way/1368211311 | Pencawang Lazenda Villa 15 | None | distribution | Distribution (11 kV/415 V 'Pencawang'; voltage not tagged) | Unverified (name only) |
-| way/1368975163 | Pencawang MPL Housing Rendah | None | distribution | Distribution (11 kV/415 V 'Pencawang'; voltage not tagged) | Unverified (name only) |
-| way/1365857190 | Pencawang MPL Housing Tinggi | None | distribution | Distribution (11 kV/415 V 'Pencawang'; voltage not tagged) | Unverified (name only) |
-| way/1363964547 | Pencawang Marine Workshop | None | distribution | Distribution (11 kV/415 V 'Pencawang'; voltage not tagged) | Unverified (name only) |
-| way/1365142340 | Pencawang Memohan | None | distribution | Distribution (11 kV/415 V 'Pencawang'; voltage not tagged) | Unverified (name only) |
-| way/1191161105 | Pencawang No.2 Sri Perdana Ph. 5 | None | None | Distribution (11 kV/415 V 'Pencawang'; voltage not tagged) | Unverified (name only) |
-| node/9977382341 | Pencawang Old Slip Way | None | None | Distribution (11 kV/415 V 'Pencawang'; voltage not tagged) | Unverified (name only) |
-| way/1362826600 | Pencawang Pangkalan TLDM | None | distribution | Distribution (11 kV/415 V 'Pencawang'; voltage not tagged) | Unverified (name only) |
-| way/1363964065 | Pencawang Pasar Besar W.P. Labuan | None | distribution | Distribution (11 kV/415 V 'Pencawang'; voltage not tagged) | Unverified (name only) |
-| way/1364400472 | Pencawang Pulau Buah Purun Singh | None | distribution | Distribution (11 kV/415 V 'Pencawang'; voltage not tagged) | Unverified (name only) |
-| way/1361917814 | Pencawang SWS Taman Botanikal | None | distribution | Distribution (11 kV/415 V 'Pencawang'; voltage not tagged) | Unverified (name only) |
-| way/1362825924 | Pencawang Sabah Bank | None | distribution | Distribution (11 kV/415 V 'Pencawang'; voltage not tagged) | Unverified (name only) |
-| way/1362827855 | Pencawang Sri Sabah | None | distribution | Distribution (11 kV/415 V 'Pencawang'; voltage not tagged) | Unverified (name only) |
-| way/1361917128 | Pencawang Taman Botanikal | None | distribution | Distribution (11 kV/415 V 'Pencawang'; voltage not tagged) | Unverified (name only) |
-| way/1361869043 | Pencawang Taman Hill Top 2 | None | distribution | Distribution (11 kV/415 V 'Pencawang'; voltage not tagged) | Unverified (name only) |
-| way/1361569292 | Pencawang Taman Hoi Yen | None | distribution | Distribution (11 kV/415 V 'Pencawang'; voltage not tagged) | Unverified (name only) |
-| way/1364400346 | Pencawang Taman Kojasa Sihat | None | distribution | Distribution (11 kV/415 V 'Pencawang'; voltage not tagged) | Unverified (name only) |
-| way/1361572853 | Pencawang Taman Perdana | None | distribution | Distribution (11 kV/415 V 'Pencawang'; voltage not tagged) | Unverified (name only) |
-| relation/14953817 | Pencawang Taman Ria Chowroom KKUE I2 C8 | None | distribution | Distribution (11 kV/415 V 'Pencawang'; voltage not tagged) | Unverified (name only) |
-| way/1361876882 | Pencawang Taman SEC Durian Tunjung | None | distribution | Distribution (11 kV/415 V 'Pencawang'; voltage not tagged) | Unverified (name only) |
-| way/1354593351 | Pencawang Taman Sea View | None | distribution | Distribution (11 kV/415 V 'Pencawang'; voltage not tagged) | Unverified (name only) |
-| way/1356859505 | Pencawang Taman Tan Villa | None | distribution | Distribution (11 kV/415 V 'Pencawang'; voltage not tagged) | Unverified (name only) |
-| way/1367243531 | Pencawang Taman Tanjung Aru | None | distribution | Distribution (11 kV/415 V 'Pencawang'; voltage not tagged) | Unverified (name only) |
-| way/1360819056 | Pencawang Taman Wong Wo Lo No. 2 | None | distribution | Distribution (11 kV/415 V 'Pencawang'; voltage not tagged) | Unverified (name only) |
-| node/9977382346 | Pencawang Town Centre | None | None | Distribution (11 kV/415 V 'Pencawang'; voltage not tagged) | Unverified (name only) |
-| way/1363964031 | Pencawang UTC W.P. Labuan | None | distribution | Distribution (11 kV/415 V 'Pencawang'; voltage not tagged) | Unverified (name only) |
-| way/1363952931 | Pencawang Warehouse Tanjung Aru | None | distribution | Distribution (11 kV/415 V 'Pencawang'; voltage not tagged) | Unverified (name only) |
-| way/1363806319 | SWS Jungkir / PL Batu Arang | None | distribution | Distribution (11 kV/415 V 'Pencawang'; voltage not tagged) | Unverified (name only) |
-| way/328415528 | Sandakan | None | None | Distribution (11 kV/415 V 'Pencawang'; voltage not tagged) | Unverified (name only) |
-| way/134923661 | Substation 2 | None | yes | Distribution (11 kV/415 V 'Pencawang'; voltage not tagged) | Unverified (name only) |
-| way/1072105158 | Sutera Harbour 3 | None | distribution | Distribution (11 kV/415 V 'Pencawang'; voltage not tagged) | Unverified (name only) |
-| way/1074405233 | Sutera Harbour 4 | None | distribution | Distribution (11 kV/415 V 'Pencawang'; voltage not tagged) | Unverified (name only) |
-| way/1073045837 | The Residency @ Sutera | None | distribution | Distribution (11 kV/415 V 'Pencawang'; voltage not tagged) | Unverified (name only) |
+| OSM ref | Name | Tagged kV (raw) | OSM substation= | Voltage class | Name-indicated role | Basis |
+|---|---|---|---|---|---|---|
+| way/562298165 | Kimanis | 275000;132000 | transmission | Transmission-level voltage class (275 kV tagged) | Role not established | None |
+| way/153631062 | Kolopis | 275000;132000 | transmission | Transmission-level voltage class (275 kV tagged) | Role not established | None |
+| way/1285211558 | PMU Mengalong | 275000;132000 | transmission | Transmission-level voltage class (275 kV tagged) | Name indicates PMU (main intake) | S01 glossary: PMU = Pencawang Masuk Utama |
+| way/328415531 | Segaliud | 275000;132000 | transition | Transmission-level voltage class (275 kV tagged) | Role not established | None |
+| way/450080688 | (unnamed) | 275000;132000 | transmission | Transmission-level voltage class (275 kV tagged) | Role not established | None |
+| way/152730307 | Beaufort | 132000 | None | Transmission-level voltage class (132 kV tagged) | Role not established | None |
+| way/153147668 | Dam Road | 132000 | transmission | Transmission-level voltage class (132 kV tagged) | Role not established | None |
+| relation/14777099 | Inanam | 132000;33000;11000 | transmission | Transmission-level voltage class (132 kV tagged) | Role not established | None |
+| way/153704420 | Kalumpang | 132000 | transmission | Transmission-level voltage class (132 kV tagged) | Role not established | None |
+| way/535598914 | Keningau | 132000 | transmission | Transmission-level voltage class (132 kV tagged) | Role not established | None |
+| way/150166027 | Kota Belud | 132000 | transmission | Transmission-level voltage class (132 kV tagged) | Role not established | None |
+| way/149812789 | Kudat | 132000 | transmission | Transmission-level voltage class (132 kV tagged) | Role not established | None |
+| way/154092508 | Lahad Datu | 132000 | transmission | Transmission-level voltage class (132 kV tagged) | Role not established | None |
+| way/562259460 | Lokawi | 132000 | transmission | Transmission-level voltage class (132 kV tagged) | Role not established | None |
+| way/149851189 | Matunggong | 132000 | transmission | Transmission-level voltage class (132 kV tagged) | Role not established | None |
+| way/562227916 | Mengaris | 132000 | transmission | Transmission-level voltage class (132 kV tagged) | Role not established | None |
+| way/1289620886 | PMU Kota Kinabalu | 132000;33000;11000 | transmission | Transmission-level voltage class (132 kV tagged) | Name indicates PMU (main intake) | S01 glossary: PMU = Pencawang Masuk Utama |
+| way/1289261855 | PMU Minintod | 132000;33000 | transmission | Transmission-level voltage class (132 kV tagged) | Name indicates PMU (main intake) | S01 glossary: PMU = Pencawang Masuk Utama |
+| way/152593793 | Papar | 132000 | transmission | Transmission-level voltage class (132 kV tagged) | Role not established | None |
+| way/535295217 | Pencawang Masuk Utama Nabawan | 132000 | transmission | Transmission-level voltage class (132 kV tagged) | Name indicates PMU (main intake) | S01 glossary: PMU = Pencawang Masuk Utama |
+| way/399307633 | Powertron | 132000 | transmission | Transmission-level voltage class (132 kV tagged) | Role not established | None |
+| way/399307635 | Rogading | 132000 | transmission | Transmission-level voltage class (132 kV tagged) | Role not established | None |
+| way/562298167 | SPR | 132000 | transmission | Transmission-level voltage class (132 kV tagged) | Role not established | None |
+| way/328415534 | Semporna | 132000 | transmission | Transmission-level voltage class (132 kV tagged) | Role not established | None |
+| way/399307631 | Sepangar Bay Power | 132000 | transmission | Transmission-level voltage class (132 kV tagged) | Role not established | None |
+| way/320403741 | TNPG Pangi | 132000 | transmission | Transmission-level voltage class (132 kV tagged) | Role not established | None |
+| way/328415536 | Tawau | 132000 | transmission | Transmission-level voltage class (132 kV tagged) | Role not established | None |
+| way/562400935 | Tenom | 132000 | transmission | Transmission-level voltage class (132 kV tagged) | Role not established | None |
+| way/154092505 | Warisan | 132000 | transmission | Transmission-level voltage class (132 kV tagged) | Role not established | None |
+| way/1289261852 | (unnamed) | 132000 | cable-termination | Transmission-level voltage class (132 kV tagged) | OSM tag says cable termination (not a full substation) | OSM tag only |
+| way/562224734 | (unnamed) | 132000 | transmission | Transmission-level voltage class (132 kV tagged) | Role not established | None |
+| way/562259458 | (unnamed) | 132000 | transmission | Transmission-level voltage class (132 kV tagged) | Role not established | None |
+| way/562424463 | (unnamed) | 132000 | None | Transmission-level voltage class (132 kV tagged) | Role not established | None |
+| way/562731234 | (unnamed) | 132000 | distribution | Transmission-level voltage class (132 kV tagged) | Role not established | None |
+| way/658357995 | (unnamed) | 132000 | transmission | Transmission-level voltage class (132 kV tagged) | Role not established | None |
+| way/691449725 | (unnamed) | 132000 | None | Transmission-level voltage class (132 kV tagged) | Role not established | None |
+| way/691449728 | (unnamed) | 132000 | None | Transmission-level voltage class (132 kV tagged) | Role not established | None |
+| way/1285148283 | Inanam 2 | 66000;11000 | transmission | Transmission-level voltage class (66 kV tagged) | Role not established | None |
+| way/1297583573 | PMU Tuaran | 66000 | transmission | Transmission-level voltage class (66 kV tagged) | Name indicates PMU (main intake) | S01 glossary: PMU = Pencawang Masuk Utama |
+| way/1285444320 | (unnamed) | 66000 | cable_termination_area | Transmission-level voltage class (66 kV tagged) | OSM tag says cable termination (not a full substation) | OSM tag only |
+| way/1285453792 | (unnamed) | 66000 | termination_single_phase | Transmission-level voltage class (66 kV tagged) | OSM tag says cable termination (not a full substation) | OSM tag only |
+| way/1297583567 | (unnamed) | 66000 | transmission | Transmission-level voltage class (66 kV tagged) | Role not established | None |
+| way/1285846737 | PPU Beluran | 33000;11000 | minor_distribution | Distribution-level voltage class (33 kV tagged) | Name indicates PPU (main distribution) | S01 glossary: PPU = Pencawang Pembahagian Utama |
+| way/1285563833 | PPU Kiawayan | 33000;11000 | minor_distribution | Distribution-level voltage class (33 kV tagged) | Name indicates PPU (main distribution) | S01 glossary: PPU = Pencawang Pembahagian Utama |
+| way/1286722500 | PPU Kimanis | 33000;11000 | minor_distribution | Distribution-level voltage class (33 kV tagged) | Name indicates PPU (main distribution) | S01 glossary: PPU = Pencawang Pembahagian Utama |
+| way/152262495 | PPU Kota Marudu | 33000;11000 | minor_distribution | Distribution-level voltage class (33 kV tagged) | Name indicates PPU (main distribution) | S01 glossary: PPU = Pencawang Pembahagian Utama |
+| way/1285608939 | PPU Lakut | 33000;11000 | minor_distribution | Distribution-level voltage class (33 kV tagged) | Name indicates PPU (main distribution) | S01 glossary: PPU = Pencawang Pembahagian Utama |
+| way/1285442963 | PPU Nawaban | 33000;11000 | minor_distribution | Distribution-level voltage class (33 kV tagged) | Name indicates PPU (main distribution) | S01 glossary: PPU = Pencawang Pembahagian Utama |
+| way/1285151074 | PPU Pegalan Keningau | 33000;11000 | minor_distribution | Distribution-level voltage class (33 kV tagged) | Name indicates PPU (main distribution) | S01 glossary: PPU = Pencawang Pembahagian Utama |
+| way/691383470 | Pencawang Mowtas | 33000 | None | Distribution-level voltage class (33 kV tagged) | Name indicates a local 'Pencawang' (PE/PP); ratio and ownership not established | Name only |
+| way/1329695402 | Pencawang Pembahagi Utama Manikar | 33000;11000 | distribution | Distribution-level voltage class (33 kV tagged) | Name indicates PPU (main distribution) | S01 glossary: PPU = Pencawang Pembahagian Utama |
+| way/1089886544 | Pencawang Permai | 33000 | None | Distribution-level voltage class (33 kV tagged) | Name indicates a local 'Pencawang' (PE/PP); ratio and ownership not established | Name only |
+| way/1286722496 | (unnamed) | 33000 | cable-termination | Distribution-level voltage class (33 kV tagged) | OSM tag says cable termination (not a full substation) | OSM tag only |
+| way/1286722498 | (unnamed) | 33000 | cable-termination | Distribution-level voltage class (33 kV tagged) | OSM tag says cable termination (not a full substation) | OSM tag only |
+| way/1073045838 | D'Bayan Resident @ Sutera | None | distribution | No voltage tag | Role not established | None |
+| way/1075983403 | Grace Square | None | minor_distribution | No voltage tag | Role not established | None |
+| node/10095497080 | Joint Pit Nr.3 | None | transmission | No voltage tag | Role not established | None |
+| node/1611411327 | Mount Kinabalu Golf Course Complex No. 1 | None | None | No voltage tag | Role not established | None |
+| way/1120881790 | PD.Bola Dan Ragbi | None | distribution | No voltage tag | Role not established | None |
+| way/1575743745 | PPU Lingkudau | None | None | No voltage tag | Name indicates PPU (main distribution) | S01 glossary: PPU = Pencawang Pembahagian Utama |
+| way/399307637 | Patau-Patau | None | transmission | No voltage tag | Role not established | None |
+| way/1583857855 | Pejabat SESB Cawangan Kinabatangan | None | None | No voltage tag | Role not established | None |
+| way/1360819024 | Pencanwang Elektrik Lazenda Nagalang Residence | None | distribution | No voltage tag | Name indicates a local 'Pencawang' (PE/PP); ratio and ownership not established | Name only |
+| way/1361918087 | Pencawang | None | distribution | No voltage tag | Name indicates a local 'Pencawang' (PE/PP); ratio and ownership not established | Name only |
+| way/1366726041 | Pencawang | None | distribution | No voltage tag | Name indicates a local 'Pencawang' (PE/PP); ratio and ownership not established | Name only |
+| way/1360499570 | Pencawang Electrik Arena Nagalang Phase 1 | None | distribution | No voltage tag | Name indicates a local 'Pencawang' (PE/PP); ratio and ownership not established | Name only |
+| way/1357217847 | Pencawang Electrik Hillford | None | distribution | No voltage tag | Name indicates a local 'Pencawang' (PE/PP); ratio and ownership not established | Name only |
+| way/1360818919 | Pencawang Electrik Labuan International School | None | distribution | No voltage tag | Name indicates a local 'Pencawang' (PE/PP); ratio and ownership not established | Name only |
+| way/1356855607 | Pencawang Electrik PPR Batu Arang | None | distribution | No voltage tag | Name indicates a local 'Pencawang' (PE/PP); ratio and ownership not established | Name only |
+| way/1380307152 | Pencawang Elektrik CS Plaza | None | distribution | No voltage tag | Name indicates a local 'Pencawang' (PE/PP); ratio and ownership not established | Name only |
+| way/1362828069 | Pencawang Elektrik Jalan Pesisir | None | distribution | No voltage tag | Name indicates a local 'Pencawang' (PE/PP); ratio and ownership not established | Name only |
+| way/1366208626 | Pencawang Elektrik SK. Kerupang | None | distribution | No voltage tag | Name indicates a local 'Pencawang' (PE/PP); ratio and ownership not established | Name only |
+| way/1380306769 | Pencawang Elektrik Tanjung Aru Nelayan | None | distribution | No voltage tag | Name indicates a local 'Pencawang' (PE/PP); ratio and ownership not established | Name only |
+| way/1365142265 | Pencawang Gropoint Patau-Patau | None | distribution | No voltage tag | Name indicates a local 'Pencawang' (PE/PP); ratio and ownership not established | Name only |
+| way/1191714221 | Pencawang I-Peak No.4 | None | None | No voltage tag | Name indicates a local 'Pencawang' (PE/PP); ratio and ownership not established | Name only |
+| way/1363237130 | Pencawang Kg. Durian Tunjong | None | distribution | No voltage tag | Name indicates a local 'Pencawang' (PE/PP); ratio and ownership not established | Name only |
+| way/1367627852 | Pencawang Lazenda Centre 1 | None | distribution | No voltage tag | Name indicates a local 'Pencawang' (PE/PP); ratio and ownership not established | Name only |
+| way/1367628066 | Pencawang Lazenda Centre 2 | None | distribution | No voltage tag | Name indicates a local 'Pencawang' (PE/PP); ratio and ownership not established | Name only |
+| way/1356546610 | Pencawang Lazenda II, Tanjung Aru | None | distribution | No voltage tag | Name indicates a local 'Pencawang' (PE/PP); ratio and ownership not established | Name only |
+| way/1368211311 | Pencawang Lazenda Villa 15 | None | distribution | No voltage tag | Name indicates a local 'Pencawang' (PE/PP); ratio and ownership not established | Name only |
+| way/1368975163 | Pencawang MPL Housing Rendah | None | distribution | No voltage tag | Name indicates a local 'Pencawang' (PE/PP); ratio and ownership not established | Name only |
+| way/1365857190 | Pencawang MPL Housing Tinggi | None | distribution | No voltage tag | Name indicates a local 'Pencawang' (PE/PP); ratio and ownership not established | Name only |
+| way/1363964547 | Pencawang Marine Workshop | None | distribution | No voltage tag | Name indicates a local 'Pencawang' (PE/PP); ratio and ownership not established | Name only |
+| way/1365142340 | Pencawang Memohan | None | distribution | No voltage tag | Name indicates a local 'Pencawang' (PE/PP); ratio and ownership not established | Name only |
+| way/1191161105 | Pencawang No.2 Sri Perdana Ph. 5 | None | None | No voltage tag | Name indicates a local 'Pencawang' (PE/PP); ratio and ownership not established | Name only |
+| node/9977382341 | Pencawang Old Slip Way | None | None | No voltage tag | Name indicates a local 'Pencawang' (PE/PP); ratio and ownership not established | Name only |
+| way/1362826600 | Pencawang Pangkalan TLDM | None | distribution | No voltage tag | Name indicates a local 'Pencawang' (PE/PP); ratio and ownership not established | Name only |
+| way/1363964065 | Pencawang Pasar Besar W.P. Labuan | None | distribution | No voltage tag | Name indicates a local 'Pencawang' (PE/PP); ratio and ownership not established | Name only |
+| way/1364400472 | Pencawang Pulau Buah Purun Singh | None | distribution | No voltage tag | Name indicates a local 'Pencawang' (PE/PP); ratio and ownership not established | Name only |
+| way/1361917814 | Pencawang SWS Taman Botanikal | None | distribution | No voltage tag | Name indicates a local 'Pencawang' (PE/PP); ratio and ownership not established | Name only |
+| way/1362825924 | Pencawang Sabah Bank | None | distribution | No voltage tag | Name indicates a local 'Pencawang' (PE/PP); ratio and ownership not established | Name only |
+| way/1362827855 | Pencawang Sri Sabah | None | distribution | No voltage tag | Name indicates a local 'Pencawang' (PE/PP); ratio and ownership not established | Name only |
+| way/1361917128 | Pencawang Taman Botanikal | None | distribution | No voltage tag | Name indicates a local 'Pencawang' (PE/PP); ratio and ownership not established | Name only |
+| way/1361869043 | Pencawang Taman Hill Top 2 | None | distribution | No voltage tag | Name indicates a local 'Pencawang' (PE/PP); ratio and ownership not established | Name only |
+| way/1361569292 | Pencawang Taman Hoi Yen | None | distribution | No voltage tag | Name indicates a local 'Pencawang' (PE/PP); ratio and ownership not established | Name only |
+| way/1364400346 | Pencawang Taman Kojasa Sihat | None | distribution | No voltage tag | Name indicates a local 'Pencawang' (PE/PP); ratio and ownership not established | Name only |
+| way/1361572853 | Pencawang Taman Perdana | None | distribution | No voltage tag | Name indicates a local 'Pencawang' (PE/PP); ratio and ownership not established | Name only |
+| relation/14953817 | Pencawang Taman Ria Chowroom KKUE I2 C8 | None | distribution | No voltage tag | Name indicates a local 'Pencawang' (PE/PP); ratio and ownership not established | Name only |
+| way/1361876882 | Pencawang Taman SEC Durian Tunjung | None | distribution | No voltage tag | Name indicates a local 'Pencawang' (PE/PP); ratio and ownership not established | Name only |
+| way/1354593351 | Pencawang Taman Sea View | None | distribution | No voltage tag | Name indicates a local 'Pencawang' (PE/PP); ratio and ownership not established | Name only |
+| way/1356859505 | Pencawang Taman Tan Villa | None | distribution | No voltage tag | Name indicates a local 'Pencawang' (PE/PP); ratio and ownership not established | Name only |
+| way/1367243531 | Pencawang Taman Tanjung Aru | None | distribution | No voltage tag | Name indicates a local 'Pencawang' (PE/PP); ratio and ownership not established | Name only |
+| way/1360819056 | Pencawang Taman Wong Wo Lo No. 2 | None | distribution | No voltage tag | Name indicates a local 'Pencawang' (PE/PP); ratio and ownership not established | Name only |
+| node/9977382346 | Pencawang Town Centre | None | None | No voltage tag | Name indicates a local 'Pencawang' (PE/PP); ratio and ownership not established | Name only |
+| way/1363964031 | Pencawang UTC W.P. Labuan | None | distribution | No voltage tag | Name indicates a local 'Pencawang' (PE/PP); ratio and ownership not established | Name only |
+| way/1363952931 | Pencawang Warehouse Tanjung Aru | None | distribution | No voltage tag | Name indicates a local 'Pencawang' (PE/PP); ratio and ownership not established | Name only |
+| way/1363806319 | SWS Jungkir / PL Batu Arang | None | distribution | No voltage tag | Role not established | None |
+| way/328415528 | Sandakan | None | None | No voltage tag | Role not established | None |
+| way/134923661 | Substation 2 | None | yes | No voltage tag | Role not established | None |
+| way/1072105158 | Sutera Harbour 3 | None | distribution | No voltage tag | Role not established | None |
+| way/1074405233 | Sutera Harbour 4 | None | distribution | No voltage tag | Role not established | None |
+| way/1073045837 | The Residency @ Sutera | None | distribution | No voltage tag | Role not established | None |
+
+Substation counts: Role not established = 47; Name indicates a local 'Pencawang' = 46; Name indicates PPU = 9; Name indicates PMU = 5; OSM tag says cable termination = 5; No voltage tag = 58; Transmission-level voltage class = 42; Distribution-level voltage class = 12.
+
 
 ## Lines (145)
 
-Per-way routes have no independent source in this pass. Counts by tagged maximum voltage:
+Per-way routes have no independent source in this pass. 66 kV and above is Transmission System by the ECoS Distribution Code (S20); 66 kV ways are OSM-derived and individually unverified until a utility source confirms them. Counts by tagged maximum voltage:
 
 | Max tagged kV | Ways | Named | With operator | With circuits |
 |---|---|---|---|---|

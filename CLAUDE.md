@@ -1,9 +1,9 @@
 # Sabah Grid Atlas — context for Claude Code
 
 ## What this project is
-A static, dated (Dec 2026) atlas of Sabah's electricity grid, from generation to the 240 V household socket. Two views:
+A static, dated (Dec 2026) atlas of Sabah's electricity grid, from generation to the household socket (nominal 230 V single-phase / 400 V three-phase). Two views:
 1. **Grid map**: real OpenStreetMap geometry (solid lines) plus schematic/planned links (dashed), with plants, BESS and major substations.
-2. **Source-to-Socket explainer**: clickable diagram of generation, step-up, 275/132 kV transmission, main intake substation, 33/11 kV distribution, 415/240 V last mile, and the household DB box.
+2. **Source-to-Socket explainer**: clickable diagram of generation, step-up, 275/132 kV transmission, main intake substation, 33/11 kV distribution, 400/230 V last mile, and the household DB box.
 
 Audience: curious Sabahans and students. Goal: accurate, educational, portfolio-quality. Hosted free on GitHub Pages from `main` / root. Zero backend, zero build step (plain `index.html`, `app.js`, `styles.css`, Leaflet or MapLibre).
 
@@ -17,22 +17,28 @@ Owner: Sabahan Chemical Engineering graduate (renewable energy major), not a pow
 - Real OSM geometry is drawn **solid**; schematic, planned or approximate geometry is drawn **dashed**. Never let the two look the same.
 - Query OSM by the **Sabah administrative boundary area** (plus a small buffer so the Lawas tie shows). Do not use a lat/lon bounding box; it pulls in Brunei, Sarawak and Kalimantan.
 - **Never load raw GeoJSON into context.** Write scripts that print counts and property keys only. Keep `data/osm_sabah_grid.geojson` under about 2 MB (filter to voltage >= 33 kV plus plants and substations, simplify geometry).
-- **Verify before using SESB terminology.** PMU / PPU / SSU / P/E are TNB (Peninsular) naming; confirm SESB actually uses them (and what each means) before putting them in the explainer.
-- Scope is generation, 275/132 kV, major 66/33 kV corridors and major substations. **Do not** map street-level 11 kV / 415 V poles and **do not** build a live outage scraper. The household journey is a schematic diagram only.
+- **SESB terminology.** PMU (Pencawang Masuk Utama), PPU (Pencawang Pembahagian Utama), PE (Pencawang Elektrik) and PP (Pencawang Pembahagian) are used in SE-RAMP 2040's glossary, so they are not exclusively TNB/Peninsular terms; the glossary gives no voltage ranges. **SSU** has no evidence for Sabah (0 matches in SE-RAMP); do not use it without SESB evidence.
+- Scope is generation, the 275/132 kV backbone, 66 kV transmission-level assets and major substations. The ECoS Sabah Distribution Code defines SESB's Transmission System as **66 kV and above** and the Distribution System as below 66 kV (33 kV, 11 kV, 230 V, 400 V), so 66 kV stays in scope, but OSM 66 kV features are individually unverified until a utility source confirms them. Do not infer asset ownership or role from voltage alone. **Do not** map street-level 11 kV / 400 V poles and **do not** build a live outage scraper. The household journey is a schematic diagram only.
 - Separate verified facts from planned or unverified items everywhere (docs, popups, README). If unsure, say so instead of asserting.
+- Keep five concepts distinct: **operational status** (Operational / Under construction / Planned / Proposed / Historical / Unverified), **project status**, **geometry provenance** (OSM / schematic / approximate), **evidence confidence** and **coordinate accuracy**.
+- Every new claim records source URL, publisher, publication date, access date, page/section and whether the source was read in full or as an excerpt (`docs/SOURCES.md`). Do not call a claim independently verified if it rests on a news excerpt or an inferred OSM tag.
 
-## Verified facts so far (re-verify if more than a few months old)
-- **Kolopis–Segaliud 275 kV** is two circuits on one corridor. The Sept 2025 storm outage cut both and blacked out much of the east coast. The lesson is common-mode corridor risk, not a single line.
-- **Sabah–Sarawak 275 kV interconnection** (Lawas–Mengalong) entered commercial operation 13 Dec 2025, carrying about 30–50 MW.
-- **Lahad Datu BESS**: 100 MW / 400 MWh, SESB-procured, built by MSR-Green Energy, inaugurated 12 Dec 2025.
-- **ECoS BESS RFP3**: 2 x 100 MW / 200 MWh at Segaliud and Kalumpang. Planned.
-- **Sabah Southern Madani Link (SSML)**: about 330 km, 275 kV, Sipitang to Tawau, phased. Treat as `Planned` until a primary source confirms construction. Intermediate waypoints (Tenom, Kalumpang) are unconfirmed.
+## Verified facts so far (re-verify if more than a few months old; details and evidence in `docs/SOURCES.md`)
+- **Supply standard**: nominal 230 V single-phase / 400 V three-phase, permitted variation +10% / -6%, frequency 50 Hz +/-1% (ECoS Sabah Distribution Code s5.4.3-5.4.4, and ST guidance). 240 V / 415 V were nominal until 31 Dec 2007 and 230/400 V apply from 1 Jan 2008: **owner-supplied; the dated source is not yet retrieved** (gap G12).
+- **Regulator**: ECoS regulates electricity supply in Sabah from 3 Jan 2024. Suruhanjaya Tenaga retains the regulatory role for W.P. Labuan (owner-stated; no source found yet, gap G05).
+- **Transmission definition**: 66 kV and above (ECoS Sabah Distribution Code s1.2.1, p.12); distribution is below 66 kV (s1.2.2).
+- **Kolopis-Segaliud 275 kV** is two circuits on one corridor. The Sept 2025 outage cut both and blacked out much of the east coast; **its cause is not established** (do not say "storm"). The lesson is common-mode corridor risk, not a single line.
+- **Nov 2026 Ranau tower collapse** (T313; two circuits; 8 East Coast districts) is a **separate event** from Sept 2025. The owner's "Liwagu River" detail is not yet in any source I read.
+- **Sabah-Sarawak 275 kV interconnection** (Lawas-Mengalong): power exchange began 13 Dec 2025, up to 50 MW (Sarawak Energy release).
+- **Lahad Datu BESS**: 100 MW / 400 MWh, operational since August 2025 (TNB Sustainability Statement 2025; excerpt); officially launched Dec 2025.
+- **ECoS BESS RFP3**: 2 x 100 MW / 200 MWh at Segaliud and Kalumpang. Planned; not re-verified.
+- **Sabah Southern Madani Link (SSML)**, 275 kV, about 330 km. Phase 1A: Mengalong-Upper Padas, about 60 km, commenced September 2025, target September 2028 (news; Under construction). Phase 1B: Upper Padas-Tawau, about 270 km, funding pending as reported 30 Nov 2026 (remarks by Armizan; Planned). Do not invent an alignment or waypoints; older reports differ.
 - **Sepangar Bay**: 100 MW CCGT, Kota Kinabalu.
 - Sabah peak load is above roughly 1,000 MW. Any reserve-margin figure needs a cited source.
 
 ## Workflow (use /clear between phases to save Claude Pro quota)
-1. **Phase 1: OSM data.** Write `scripts/fetch_osm_grid.py` (Overpass, Sabah area query for `power=plant|substation|line|generator`). Save raw output to `data/raw/` (gitignored). Write the filtered file to `data/osm_sabah_grid.geojson`. Print only counts, voltage breakdown and feature coverage. Report how much of the grid is really mapped before going further.
-2. **Phase 2: Research.** Write `docs/01_generation_and_backbone.md` and `docs/02_distribution_to_household.md` from verified 2024–2026 sources. Log every source URL with access date in `docs/SOURCES.md`. Use at most 2 parallel subagents; they write to `docs/` and return a short summary only.
+1. **Phase 1: OSM data. DONE.** `scripts/fetch_osm_grid.py` extracts from a Geofabrik PBF (Overpass was not used for the final data) using the Sabah administrative boundary, with an accepted boundary exception recorded in `data/extraction_report.json`. Outputs: `data/osm_sabah_grid.geojson`, extraction report; the PBF and `data/raw/` are not committed. Status: boundary coverage COMPLETE_WITH_ACCEPTED_EXCEPTION, PBF integrity UNVERIFIED, OSM mapping completeness UNKNOWN. See `docs/boundary_gap_investigation.md`.
+2. **Phase 2: Research. DONE (documentation pass applied).** `docs/00-research-gaps.md`, `docs/01-governance-and-operations.md`, `docs/02-electricity-generation.md`, `docs/03-transmission-network.md`, `docs/04-distribution-network.md`, `docs/05-source-to-socket.md`, the claim register `docs/SOURCES.md` and the generated `docs/feature_ledger.md` (`scripts/build_feature_ledger.py`). Open items are in `docs/00-research-gaps.md`.
 3. **Phase 3: Curated overlays.** Build `data/curated_overlays.json` per the rules above.
 4. **Phase 4: Site.** `index.html`, `app.js`, `styles.css`: layer toggles, search, legend, side drawer, the explainer tab, the visible disclaimer banner and the OSM attribution footer. Serve with `python -m http.server 8000` and check for console and fetch errors.
 5. **Phase 5: Polish and ship.** README screenshots, Pages check, dated "2026 snapshot" label.

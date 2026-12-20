@@ -9,8 +9,8 @@ Source: S01, "Electricity Sector Overview" map labels. The PDF text extraction i
 | Plant (S01 label) | Type | MW label | Owner type |
 |---|---|---|---|
 | Sepangar Bay (SBPC) | CCGT gas | 100.0 | IPP |
-| Ranhill Powertron I (RPI) | CCGT gas | 190.0 | IPP |
-| Ranhill Powertron II (RPII) | CCGT gas | 190.0 | IPP |
+| Ranhill Powertron I (RPI) | CCGT gas | 190.0 | IPP (site not named in S01) |
+| Ranhill Powertron II (RPII) | CCGT gas | 190.0 | IPP (site not named in S01) |
 | Kimanis (KPSB) | CCGT gas | 285.0 | IPP |
 | SPR | CCGT gas | 100.0 | IPP |
 | Tenom Pangi HEP | Hydro | 66.9 (ambiguous label) | SESB |
@@ -27,7 +27,8 @@ Source: S01, "Electricity Sector Overview" map labels. The PDF text extraction i
 
 ## OSM vs the fleet: findings
 
-1. **Existence matches (12 of 33 plants)**: Tenom Pangi, Rugading, Teluk Salut, Sepangar Bay, SPR, Kimanis, Kubota, Tawau, Sandakan, Patau-Patau, Serudong, Tadau LSS get an independent "existing" listing in S01 (status Operational, 2021/2022). Note one is the relation "Ranhill Powertron I & II", which may duplicate the Teluk Salut and Rugading polygons.
+1. **Name-level existence matches (10 of 33 plants)**: Tenom Pangi, Sepangar Bay, SPR, Kimanis, Kubota, Tawau, Sandakan, Patau-Patau, Serudong, Tadau LSS have a matching "existing" listing in S01 (Operational, 2021/2022). These are matched by plant name only, so each is Medium confidence.
+   **Powertron / Rugading / Teluk Salut: unresolved.** S01 lists two IPPs, Ranhill Powertron I and II (RPI, RPII, 190 MW each), without site names. OSM has the polygons *Rugading* (`way/399307612`) and *Teluk Salut* (`way/399307649`) plus a relation *Ranhill Powertron I & II*. The link between the S01 labels and the two OSM sites rests only on the OSM operator tag, so the two polygons are marked **Unverified**, not "individually verified 190 MW plants". Whether the relation duplicates the polygons is still open (G04).
 2. **Capacity discrepancies**: OSM vs S01 label: Tenom Pangi 72.56 vs 66.9; Kubota 64 vs 55.0; Tawau 32.7 vs 22.0; Sandakan 36 vs 53.4; Patau-Patau 103.4 vs 70.9. Do **not** publish an OSM capacity for these until reconciled; show "capacity unverified" or the S01 value with its year.
 3. **Not plants**: "Sabah Electricity Sdn. Bhd." and "Pencawang Elektrik SESB" are polygons tagged `power=plant` with no source or output. By name they look like a corporate/substation site (Unverified; reclassify candidate).
 4. **Small solar and hybrid island stations (about 17 features)**: nine "Stesen Solar Hibrid Pulau/Kampung ..." stations (SESB-operated per OSM), three named 1 to 1.7 MW solar plants (Keningau, Papar, Kuala Penyu), two Labuan LSS (10 MW, 5 MW) and four unnamed PV polygons. S01 confirms off-grid island/rural SESB stations exist (C06) but names none; **all Unverified**.
@@ -38,13 +39,13 @@ Source: S01, "Electricity Sector Overview" map labels. The PDF text extraction i
 
 `power=generator` features are tiny: individual machines on a plant, or panels. The extraction keeps generators only if tagged output is at least 1 MW and parseable.
 
-Result of scanning the 2026-12-19 PBF (C29): **140 generators in the study area, all solar PV**: 120 with output tag `yes` (no number), 16 below 1 MW, 4 with no source or output; 136 carry `generator:method=photovoltaic`; none have a name. They are rooftop or unrated PV, so dropping them is correct for a transmission-scale atlas. This is an **OSM tagging fact**, not a script bug.
+Result of scanning the 2026-12-19 PBF (C29): **140 `power=generator` features in the study area**. **136** are tagged `generator:method=photovoltaic` (120 with output tag `yes` and no number, 16 below 1 MW). The **other 4 are unclassified**: no generating source and no output tag (three carry only `power=generator`; one adds operator tags; no `generator:source`, `generator:method` or output). None of the 140 has a name. The 136 PV-method features are small or unrated PV, so dropping them is correct for a transmission-scale atlas; the 4 unclassified ones cannot be called PV or anything else. This is an **OSM tagging fact**, not a script bug.
 
 Consequence: **the 33 plants are the useful generation layer**; large units inside gas/hydro plants are not mapped as generators in OSM.
 
 ## Storage
 
-- **Lahad Datu BESS, 100 MW / 400 MWh**: Operational. 50 MW in service July 2025, full output Aug 2025, officially launched Dec 2025 (C25, S11 excerpt, S13). Still not mapped as a power feature in the extract (C29, scan truncated, treat as "not found").
+- **Lahad Datu BESS, 100 MW / 400 MWh**: **Operational since August 2025**, per the TNB Sustainability Statement 2025 ("officially operational since August 2025", S28; search-result excerpt, page unknown). An InvestSabah excerpt (S11) gives 50 MW in July 2025 and an official launch in December 2025, which is consistent with a ceremony after operation began; the dates are not reconciled by a single primary source. A scan of the PBF's power features (528) found none tagged or keyworded as battery/storage (0), so the BESS is **not in OSM** and needs an `Approximate` overlay with a geocoder-derived location (G16).
 - **ECoS BESS RFP3** (2 x 100 MW at Segaliud and Kalumpang): Planned per the earlier pass, **not re-verified** (C26).
 - Kimanis ~100 MW engine plant: **Unverified** (C27; vendor press release only).
 

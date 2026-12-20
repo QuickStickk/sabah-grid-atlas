@@ -4,8 +4,10 @@
 Prints nothing but counts. The ledger lists every OSM feature next to what an
 independent source says (if anything). The annotations below are the ONLY place
 where research conclusions about individual plants live; each cites a SOURCES.md
-id. Substation roles are rule-based on the *name* (SE-RAMP glossary: PMU, PPU, PE)
-and on the tagged voltage, and are labelled as proposals, not facts.
+id. Substations carry two SEPARATE columns: "Voltage class" (from the OSM voltage
+tag, using the ECoS Sabah Distribution Code split at 66 kV, S20) and "Name-indicated
+role" (from SE-RAMP's glossary terms PMU/PPU, S01). Neither column establishes
+asset ownership, function or the real voltage of an individual site.
 """
 import collections
 import json
@@ -18,12 +20,12 @@ ROOT = Path(__file__).resolve().parent.parent
 PLANTS = {
     "way/320403769": ("Operational", "S01 SE-RAMP 2040 map: 'SESB Tenom Pangi HEP' (existing, 2021)",
                       "OSM 72.56 MW vs a 66.9 MW label near it in SE-RAMP (label attribution ambiguous; nameplate vs dependable unknown)"),
-    "way/399307612": ("Operational", "S01: IPP 'RPII' CCGT gas 190.0 MW",
-                      "Rugading = RPII is an inference from OSM operator tag, not stated in S01"),
-    "way/399307649": ("Operational", "S01: IPP 'RPI' CCGT gas 190.0 MW",
-                      "Teluk Salut = RPI is an inference; unconfirmed"),
+    "way/399307612": ("Unverified", "S01 lists IPPs 'RPI' and 'RPII' (CCGT gas, 190.0 MW each) but no site names",
+                      "OSM operator tag says 'Ranhill Powertron II'; match of this polygon to S01 'RPII' is inferred, not established. Not treated as a verified 190 MW plant"),
+    "way/399307649": ("Unverified", "S01 lists IPPs 'RPI' and 'RPII' (CCGT gas, 190.0 MW each) but no site names",
+                      "OSM operator tag says 'Ranhill Powertron'; match to S01 'RPI' is inferred, not established. Not treated as a verified 190 MW plant"),
     "relation/16204619": ("Unverified", "none",
-                          "Relation 'Ranhill Powertron I & II' may duplicate the Teluk Salut and Rugading polygons"),
+                          "Relation 'Ranhill Powertron I & II' may duplicate the Teluk Salut and Rugading polygons; S01 label-to-site match unresolved"),
     "way/399307648": ("Operational", "S01: IPP 'SBPC' CCGT gas 100.0 MW", ""),
     "way/562298161": ("Operational", "S01: IPP 'SPR' CCGT gas 100.0 MW", "Full name of SPR not stated in S01"),
     "way/562298162": ("Operational", "S01: IPP 'KPSB' CCGT gas 285.0 MW",
@@ -40,26 +42,31 @@ PLANTS = {
 UNVERIFIED_NOTE = "no independent source retrieved in this research pass"
 
 
-def role(p):
-    n = (p.get("name") or "").strip()
-    nl = n.lower()
+def voltage_class(p):
+    """Class from the OSM voltage tag only, split at 66 kV as in the ECoS Sabah
+    Distribution Code s1.2.1/1.2.2 (S20). It says nothing about who owns the asset."""
     kv = p.get("voltage_max_kv")
-    sub = p.get("substation")
-    if "termination" in str(sub):
-        return "Cable termination / transition point (not a full substation)", "Unverified"
-    if nl.startswith("pmu ") or nl.startswith("pencawang masuk utama"):
-        return "Transmission: PMU (main intake)", "S01 glossary: PMU = Pencawang Masuk Utama"
-    if nl.startswith("ppu ") or nl.startswith("pencawang pembahagian utama"):
-        return "Distribution: PPU (main distribution)", "S01 glossary: PPU = Pencawang Pembahagian Utama"
-    if kv == 275:
-        return "Transmission (275 kV tagged)", "Unverified (tag only)"
-    if kv == 132:
-        return "Transmission or generator grid connection (132 kV tagged)", "Unverified (tag only)"
-    if kv in (66,):
-        return "Unknown: 66 kV is not in SE-RAMP's description of Sabah's grid", "Unverified"
-    if kv == 33:
-        return "Distribution (33 kV tagged)", "Unverified (tag only)"
-    return "Distribution (11 kV/415 V 'Pencawang'; voltage not tagged)", "Unverified (name only)"
+    if kv is None:
+        return "No voltage tag"
+    if kv >= 66:
+        return f"Transmission-level voltage class ({kv:g} kV tagged)"
+    return f"Distribution-level voltage class ({kv:g} kV tagged)"
+
+
+def name_role(p):
+    """Role suggested by the NAME only (S01 glossary). Unnamed or generic
+    'Pencawang' sites get no role beyond 'substation, role not established'."""
+    n = (p.get("name") or "").strip().lower()
+    sub = str(p.get("substation"))
+    if "termination" in sub:
+        return "OSM tag says cable termination (not a full substation)", "OSM tag only"
+    if n.startswith("pmu ") or n.startswith("pencawang masuk utama"):
+        return "Name indicates PMU (main intake)", "S01 glossary: PMU = Pencawang Masuk Utama"
+    if n.startswith("ppu ") or n.startswith("pencawang pembahagian utama") or n.startswith("pencawang pembahagi utama"):
+        return "Name indicates PPU (main distribution)", "S01 glossary: PPU = Pencawang Pembahagian Utama"
+    if n.startswith("pencawang") or n.startswith("pencanwang"):
+        return "Name indicates a local 'Pencawang' (PE/PP); ratio and ownership not established", "Name only"
+    return "Role not established", "None"
 
 
 def main():
@@ -81,15 +88,20 @@ def main():
         out.append(f"| {p['osm_ref']} | {p.get('name', '(unnamed)')} | {p.get('source')} / {p.get('plant:output:electricity')} | "
                    f"{p['area_location']} | {st} | {ev} | {note} |")
     out += ["", f"## Substations ({len(by['substation'])})", "",
-            "Role is a proposal from the name (SE-RAMP glossary) and tagged voltage. OSM `substation=*` values are shown but not trusted.",
-            "", "| OSM ref | Name | Tagged kV (raw) | OSM substation= | Proposed role | Basis |", "|---|---|---|---|---|---|"]
+            "Two independent columns. **Voltage class** comes only from the OSM voltage tag, split at 66 kV as in the ECoS Sabah Distribution Code (S20): Transmission System = 66 kV and above, Distribution System = below 66 kV. **Name-indicated role** comes only from the name (SE-RAMP glossary, S01). Neither establishes ownership, function or the true voltage of an individual site; OSM `substation=*` values are shown but not trusted.",
+            "", "| OSM ref | Name | Tagged kV (raw) | OSM substation= | Voltage class | Name-indicated role | Basis |", "|---|---|---|---|---|---|---|"]
     counts = collections.Counter()
     for p in sorted(by["substation"], key=lambda p: (-(p.get("voltage_max_kv") or 0), p.get("name") or "~", p["osm_ref"])):
-        r, b = role(p)
-        counts[r.split(":")[0].split(" (")[0]] += 1
-        out.append(f"| {p['osm_ref']} | {p.get('name', '(unnamed)')} | {p.get('voltage_raw')} | {p.get('substation')} | {r} | {b} |")
+        vc = voltage_class(p)
+        r, b = name_role(p)
+        counts[("voltage", vc.split(" (")[0])] += 1
+        counts[("name", r.split(" (")[0])] += 1
+        out.append(f"| {p['osm_ref']} | {p.get('name', '(unnamed)')} | {p.get('voltage_raw')} | {p.get('substation')} | {vc} | {r} | {b} |")
+    out += ["", "Substation counts: "
+            + "; ".join(f"{k[1]} = {v}" for k, v in sorted(counts.items(), key=lambda kv: (kv[0][0], -kv[1])))
+            + ".", ""]
     out += ["", f"## Lines ({len(by['line'])})", "",
-            "Per-way routes have no independent source in this pass. Counts by tagged maximum voltage:", "",
+            "Per-way routes have no independent source in this pass. 66 kV and above is Transmission System by the ECoS Distribution Code (S20); 66 kV ways are OSM-derived and individually unverified until a utility source confirms them. Counts by tagged maximum voltage:", "",
             "| Max tagged kV | Ways | Named | With operator | With circuits |", "|---|---|---|---|---|"]
     g = collections.defaultdict(list)
     for p in by["line"]:
@@ -98,7 +110,7 @@ def main():
         v = g[kv]
         out.append(f"| {kv} | {len(v)} | {sum(1 for p in v if p.get('name'))} | {sum(1 for p in v if p.get('operator'))} | {sum(1 for p in v if p.get('circuits'))} |")
     (ROOT / "docs/feature_ledger.md").write_text("\n".join(out) + "\n")
-    print({k: len(v) for k, v in by.items()}, dict(counts))
+    print({k: len(v) for k, v in by.items()}, {f'{a}:{b}': v for (a, b), v in counts.items()})
 
 
 if __name__ == "__main__":
