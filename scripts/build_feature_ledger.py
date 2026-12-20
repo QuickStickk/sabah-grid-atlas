@@ -4,8 +4,8 @@
 Prints nothing but counts. The ledger lists every OSM feature next to what an
 independent source says (if anything). The annotations below are the ONLY place
 where research conclusions about individual plants live; each cites a SOURCES.md
-id. Substations carry two SEPARATE columns: "Voltage class" (from the OSM voltage
-tag, using the ECoS Sabah Distribution Code split at 66 kV, S20) and "Name-indicated
+id. Substations carry two SEPARATE columns: "Voltage tag vs 66 kV threshold" (from the OSM voltage
+tag, using the ECoS Sabah Distribution Code threshold, S20) and "Name-indicated
 role" (from SE-RAMP's glossary terms PMU/PPU, S01). Neither column establishes
 asset ownership, function or the real voltage of an individual site.
 """
@@ -43,14 +43,16 @@ UNVERIFIED_NOTE = "no independent source retrieved in this research pass"
 
 
 def voltage_class(p):
-    """Class from the OSM voltage tag only, split at 66 kV as in the ECoS Sabah
-    Distribution Code s1.2.1/1.2.2 (S20). It says nothing about who owns the asset."""
+    """Position of the OSM voltage tag relative to the 66 kV threshold in the ECoS Sabah
+    Distribution Code s1.2.1 (SESB's Transmission System = 66 kV and above, owned and
+    operated by SESB). s1.2.2 lets another distributor run a distribution system at
+    132 kV and below, so the tag alone says nothing about ownership or system role."""
     kv = p.get("voltage_max_kv")
     if kv is None:
         return "No voltage tag"
     if kv >= 66:
-        return f"Transmission-level voltage class ({kv:g} kV tagged)"
-    return f"Distribution-level voltage class ({kv:g} kV tagged)"
+        return f"OSM tag at or above 66 kV threshold ({kv:g} kV)"
+    return f"OSM tag below 66 kV threshold ({kv:g} kV)"
 
 
 def name_role(p):
@@ -88,8 +90,8 @@ def main():
         out.append(f"| {p['osm_ref']} | {p.get('name', '(unnamed)')} | {p.get('source')} / {p.get('plant:output:electricity')} | "
                    f"{p['area_location']} | {st} | {ev} | {note} |")
     out += ["", f"## Substations ({len(by['substation'])})", "",
-            "Two independent columns. **Voltage class** comes only from the OSM voltage tag, split at 66 kV as in the ECoS Sabah Distribution Code (S20): Transmission System = 66 kV and above, Distribution System = below 66 kV. **Name-indicated role** comes only from the name (SE-RAMP glossary, S01). Neither establishes ownership, function or the true voltage of an individual site; OSM `substation=*` values are shown but not trusted.",
-            "", "| OSM ref | Name | Tagged kV (raw) | OSM substation= | Voltage class | Name-indicated role | Basis |", "|---|---|---|---|---|---|---|"]
+            "Two independent columns. **Voltage tag vs 66 kV threshold** compares the OSM voltage tag with the ECoS Sabah Distribution Code (S20) definition of SESB's Transmission System (66 kV and above, owned and operated by SESB, s1.2.1); s1.2.2 allows another distributor to operate a distribution system at 132 kV and below, so a tag at or above 66 kV does not show ownership or system role. **Name-indicated role** comes only from the name (SE-RAMP glossary, S01). Neither establishes ownership, function or the true voltage of an individual site; OSM `substation=*` values are shown but not trusted.",
+            "", "| OSM ref | Name | Tagged kV (raw) | OSM substation= | Voltage tag vs 66 kV threshold | Name-indicated role | Basis |", "|---|---|---|---|---|---|---|"]
     counts = collections.Counter()
     for p in sorted(by["substation"], key=lambda p: (-(p.get("voltage_max_kv") or 0), p.get("name") or "~", p["osm_ref"])):
         vc = voltage_class(p)
@@ -101,7 +103,7 @@ def main():
             + "; ".join(f"{k[1]} = {v}" for k, v in sorted(counts.items(), key=lambda kv: (kv[0][0], -kv[1])))
             + ".", ""]
     out += ["", f"## Lines ({len(by['line'])})", "",
-            "Per-way routes have no independent source in this pass. 66 kV and above is Transmission System by the ECoS Distribution Code (S20); 66 kV ways are OSM-derived and individually unverified until a utility source confirms them. Counts by tagged maximum voltage:", "",
+            "Per-way routes have no independent source in this pass. SESB's Transmission System is 66 kV and above by the ECoS Distribution Code (S20 s1.2.1); 66 kV ways are OSM-derived and individually unverified until a utility source confirms them. Counts by tagged maximum voltage:", "",
             "| Max tagged kV | Ways | Named | With operator | With circuits |", "|---|---|---|---|---|"]
     g = collections.defaultdict(list)
     for p in by["line"]:

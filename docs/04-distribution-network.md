@@ -6,7 +6,7 @@ Scope reminder: the atlas does **not** map street-level 11 kV or 400/230 V poles
 
 | Item | Status | Detail | Claim |
 |---|---|---|---|
-| Distribution voltages | Operational | The ECoS Sabah Distribution Code defines the Distribution System as below 66 kV: 33 kV, 11 kV, 230 V and 400 V (S20 s1.2.2, p.12). SE-RAMP likewise says "Distribution (33kV & 11kV)" (S01). 66 kV is transmission (doc 03) | C13, C30 |
+| Distribution voltages | Operational | The ECoS Sabah Distribution Code defines the Distribution System as below 66 kV: 33 kV, 11 kV, 230 V and 400 V (S20 s1.2.2, printed p.12). SE-RAMP likewise says "Distribution (33kV & 11kV)" (S01). 66 kV is transmission (doc 03) | C13, C30 |
 | Main distribution substation | Operational | PPU = Pencawang Pembahagian Utama; SE-RAMP plans "new PPUs and injection points ... to cater for load growth" | C14, C15 |
 | 33 kV rural feeders | Operational | Palm-oil mills and plantations sit 30-90 km from the grid; a 33 kV line is typically used to connect them (S01 "Remote Locality and Limitation of Distribution Grid") | C28 area |
 | 11 kV reliability programme | Under way (SE-RAMP programme, 2023) | Replace bare overhead conductor (AAC) with aerial bundled cable (ABC) where interruptions occur; ring systems in urban/suburban areas; faster fault detection | S01 "Strategic Theme 2" |
@@ -20,7 +20,7 @@ SAIDI = System Average Interruption Duration Index: total minutes of supply inte
 
 ## OSM distribution content (what the dataset can and cannot say)
 
-- The ledger now keeps **voltage class** (tag only, split at 66 kV per S20) and **name-indicated role** (S01 glossary) in separate columns, and no longer assigns a combined role. Voltage class: 12 substations are tagged below 66 kV and 58 carry no voltage tag. Name-indicated role: 9 are named PPU / "Pencawang Pembahagi(an) Utama" and 46 are local "Pencawang ..." sites (counts in doc 03).
+- The ledger keeps the **OSM voltage tag relative to the 66 kV threshold** (S20) and the **name-indicated role** (S01 glossary) in separate columns and assigns no combined role. Voltage tags: 12 substations are tagged below 66 kV and 58 carry no voltage tag. Name-indicated role: 9 are named PPU / "Pencawang Pembahagi(an) Utama" and 46 are local "Pencawang ..." sites (counts in doc 03).
 - PPU names agree with S01's glossary (strong); their `33000;11000` tags are plausible for 33/11 kV (Unverified per site).
 - Local "Pencawang" sites (e.g. "Pencawang Taman Perdana") are very likely low-voltage distribution substations serving a neighbourhood or building, but the ratio and ownership of each is **unverified**. Not in scope; exclude.
 - The 14 OSM 33 kV ways are probably feeders, not a mapped 33 kV network. Real 33 kV and 11 kV mapping is far from complete (OSM mapping completeness is UNKNOWN by design, see `extraction_report.json`).

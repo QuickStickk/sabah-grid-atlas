@@ -44,64 +44,64 @@ An `Operational` here means an independent source lists the facility as existing
 
 ## Substations (112)
 
-Two independent columns. **Voltage class** comes only from the OSM voltage tag, split at 66 kV as in the ECoS Sabah Distribution Code (S20): Transmission System = 66 kV and above, Distribution System = below 66 kV. **Name-indicated role** comes only from the name (SE-RAMP glossary, S01). Neither establishes ownership, function or the true voltage of an individual site; OSM `substation=*` values are shown but not trusted.
+Two independent columns. **Voltage tag vs 66 kV threshold** compares the OSM voltage tag with the ECoS Sabah Distribution Code (S20) definition of SESB's Transmission System (66 kV and above, owned and operated by SESB, s1.2.1); s1.2.2 allows another distributor to operate a distribution system at 132 kV and below, so a tag at or above 66 kV does not show ownership or system role. **Name-indicated role** comes only from the name (SE-RAMP glossary, S01). Neither establishes ownership, function or the true voltage of an individual site; OSM `substation=*` values are shown but not trusted.
 
-| OSM ref | Name | Tagged kV (raw) | OSM substation= | Voltage class | Name-indicated role | Basis |
+| OSM ref | Name | Tagged kV (raw) | OSM substation= | Voltage tag vs 66 kV threshold | Name-indicated role | Basis |
 |---|---|---|---|---|---|---|
-| way/562298165 | Kimanis | 275000;132000 | transmission | Transmission-level voltage class (275 kV tagged) | Role not established | None |
-| way/153631062 | Kolopis | 275000;132000 | transmission | Transmission-level voltage class (275 kV tagged) | Role not established | None |
-| way/1285211558 | PMU Mengalong | 275000;132000 | transmission | Transmission-level voltage class (275 kV tagged) | Name indicates PMU (main intake) | S01 glossary: PMU = Pencawang Masuk Utama |
-| way/328415531 | Segaliud | 275000;132000 | transition | Transmission-level voltage class (275 kV tagged) | Role not established | None |
-| way/450080688 | (unnamed) | 275000;132000 | transmission | Transmission-level voltage class (275 kV tagged) | Role not established | None |
-| way/152730307 | Beaufort | 132000 | None | Transmission-level voltage class (132 kV tagged) | Role not established | None |
-| way/153147668 | Dam Road | 132000 | transmission | Transmission-level voltage class (132 kV tagged) | Role not established | None |
-| relation/14777099 | Inanam | 132000;33000;11000 | transmission | Transmission-level voltage class (132 kV tagged) | Role not established | None |
-| way/153704420 | Kalumpang | 132000 | transmission | Transmission-level voltage class (132 kV tagged) | Role not established | None |
-| way/535598914 | Keningau | 132000 | transmission | Transmission-level voltage class (132 kV tagged) | Role not established | None |
-| way/150166027 | Kota Belud | 132000 | transmission | Transmission-level voltage class (132 kV tagged) | Role not established | None |
-| way/149812789 | Kudat | 132000 | transmission | Transmission-level voltage class (132 kV tagged) | Role not established | None |
-| way/154092508 | Lahad Datu | 132000 | transmission | Transmission-level voltage class (132 kV tagged) | Role not established | None |
-| way/562259460 | Lokawi | 132000 | transmission | Transmission-level voltage class (132 kV tagged) | Role not established | None |
-| way/149851189 | Matunggong | 132000 | transmission | Transmission-level voltage class (132 kV tagged) | Role not established | None |
-| way/562227916 | Mengaris | 132000 | transmission | Transmission-level voltage class (132 kV tagged) | Role not established | None |
-| way/1289620886 | PMU Kota Kinabalu | 132000;33000;11000 | transmission | Transmission-level voltage class (132 kV tagged) | Name indicates PMU (main intake) | S01 glossary: PMU = Pencawang Masuk Utama |
-| way/1289261855 | PMU Minintod | 132000;33000 | transmission | Transmission-level voltage class (132 kV tagged) | Name indicates PMU (main intake) | S01 glossary: PMU = Pencawang Masuk Utama |
-| way/152593793 | Papar | 132000 | transmission | Transmission-level voltage class (132 kV tagged) | Role not established | None |
-| way/535295217 | Pencawang Masuk Utama Nabawan | 132000 | transmission | Transmission-level voltage class (132 kV tagged) | Name indicates PMU (main intake) | S01 glossary: PMU = Pencawang Masuk Utama |
-| way/399307633 | Powertron | 132000 | transmission | Transmission-level voltage class (132 kV tagged) | Role not established | None |
-| way/399307635 | Rogading | 132000 | transmission | Transmission-level voltage class (132 kV tagged) | Role not established | None |
-| way/562298167 | SPR | 132000 | transmission | Transmission-level voltage class (132 kV tagged) | Role not established | None |
-| way/328415534 | Semporna | 132000 | transmission | Transmission-level voltage class (132 kV tagged) | Role not established | None |
-| way/399307631 | Sepangar Bay Power | 132000 | transmission | Transmission-level voltage class (132 kV tagged) | Role not established | None |
-| way/320403741 | TNPG Pangi | 132000 | transmission | Transmission-level voltage class (132 kV tagged) | Role not established | None |
-| way/328415536 | Tawau | 132000 | transmission | Transmission-level voltage class (132 kV tagged) | Role not established | None |
-| way/562400935 | Tenom | 132000 | transmission | Transmission-level voltage class (132 kV tagged) | Role not established | None |
-| way/154092505 | Warisan | 132000 | transmission | Transmission-level voltage class (132 kV tagged) | Role not established | None |
-| way/1289261852 | (unnamed) | 132000 | cable-termination | Transmission-level voltage class (132 kV tagged) | OSM tag says cable termination (not a full substation) | OSM tag only |
-| way/562224734 | (unnamed) | 132000 | transmission | Transmission-level voltage class (132 kV tagged) | Role not established | None |
-| way/562259458 | (unnamed) | 132000 | transmission | Transmission-level voltage class (132 kV tagged) | Role not established | None |
-| way/562424463 | (unnamed) | 132000 | None | Transmission-level voltage class (132 kV tagged) | Role not established | None |
-| way/562731234 | (unnamed) | 132000 | distribution | Transmission-level voltage class (132 kV tagged) | Role not established | None |
-| way/658357995 | (unnamed) | 132000 | transmission | Transmission-level voltage class (132 kV tagged) | Role not established | None |
-| way/691449725 | (unnamed) | 132000 | None | Transmission-level voltage class (132 kV tagged) | Role not established | None |
-| way/691449728 | (unnamed) | 132000 | None | Transmission-level voltage class (132 kV tagged) | Role not established | None |
-| way/1285148283 | Inanam 2 | 66000;11000 | transmission | Transmission-level voltage class (66 kV tagged) | Role not established | None |
-| way/1297583573 | PMU Tuaran | 66000 | transmission | Transmission-level voltage class (66 kV tagged) | Name indicates PMU (main intake) | S01 glossary: PMU = Pencawang Masuk Utama |
-| way/1285444320 | (unnamed) | 66000 | cable_termination_area | Transmission-level voltage class (66 kV tagged) | OSM tag says cable termination (not a full substation) | OSM tag only |
-| way/1285453792 | (unnamed) | 66000 | termination_single_phase | Transmission-level voltage class (66 kV tagged) | OSM tag says cable termination (not a full substation) | OSM tag only |
-| way/1297583567 | (unnamed) | 66000 | transmission | Transmission-level voltage class (66 kV tagged) | Role not established | None |
-| way/1285846737 | PPU Beluran | 33000;11000 | minor_distribution | Distribution-level voltage class (33 kV tagged) | Name indicates PPU (main distribution) | S01 glossary: PPU = Pencawang Pembahagian Utama |
-| way/1285563833 | PPU Kiawayan | 33000;11000 | minor_distribution | Distribution-level voltage class (33 kV tagged) | Name indicates PPU (main distribution) | S01 glossary: PPU = Pencawang Pembahagian Utama |
-| way/1286722500 | PPU Kimanis | 33000;11000 | minor_distribution | Distribution-level voltage class (33 kV tagged) | Name indicates PPU (main distribution) | S01 glossary: PPU = Pencawang Pembahagian Utama |
-| way/152262495 | PPU Kota Marudu | 33000;11000 | minor_distribution | Distribution-level voltage class (33 kV tagged) | Name indicates PPU (main distribution) | S01 glossary: PPU = Pencawang Pembahagian Utama |
-| way/1285608939 | PPU Lakut | 33000;11000 | minor_distribution | Distribution-level voltage class (33 kV tagged) | Name indicates PPU (main distribution) | S01 glossary: PPU = Pencawang Pembahagian Utama |
-| way/1285442963 | PPU Nawaban | 33000;11000 | minor_distribution | Distribution-level voltage class (33 kV tagged) | Name indicates PPU (main distribution) | S01 glossary: PPU = Pencawang Pembahagian Utama |
-| way/1285151074 | PPU Pegalan Keningau | 33000;11000 | minor_distribution | Distribution-level voltage class (33 kV tagged) | Name indicates PPU (main distribution) | S01 glossary: PPU = Pencawang Pembahagian Utama |
-| way/691383470 | Pencawang Mowtas | 33000 | None | Distribution-level voltage class (33 kV tagged) | Name indicates a local 'Pencawang' (PE/PP); ratio and ownership not established | Name only |
-| way/1329695402 | Pencawang Pembahagi Utama Manikar | 33000;11000 | distribution | Distribution-level voltage class (33 kV tagged) | Name indicates PPU (main distribution) | S01 glossary: PPU = Pencawang Pembahagian Utama |
-| way/1089886544 | Pencawang Permai | 33000 | None | Distribution-level voltage class (33 kV tagged) | Name indicates a local 'Pencawang' (PE/PP); ratio and ownership not established | Name only |
-| way/1286722496 | (unnamed) | 33000 | cable-termination | Distribution-level voltage class (33 kV tagged) | OSM tag says cable termination (not a full substation) | OSM tag only |
-| way/1286722498 | (unnamed) | 33000 | cable-termination | Distribution-level voltage class (33 kV tagged) | OSM tag says cable termination (not a full substation) | OSM tag only |
+| way/562298165 | Kimanis | 275000;132000 | transmission | OSM tag at or above 66 kV threshold (275 kV) | Role not established | None |
+| way/153631062 | Kolopis | 275000;132000 | transmission | OSM tag at or above 66 kV threshold (275 kV) | Role not established | None |
+| way/1285211558 | PMU Mengalong | 275000;132000 | transmission | OSM tag at or above 66 kV threshold (275 kV) | Name indicates PMU (main intake) | S01 glossary: PMU = Pencawang Masuk Utama |
+| way/328415531 | Segaliud | 275000;132000 | transition | OSM tag at or above 66 kV threshold (275 kV) | Role not established | None |
+| way/450080688 | (unnamed) | 275000;132000 | transmission | OSM tag at or above 66 kV threshold (275 kV) | Role not established | None |
+| way/152730307 | Beaufort | 132000 | None | OSM tag at or above 66 kV threshold (132 kV) | Role not established | None |
+| way/153147668 | Dam Road | 132000 | transmission | OSM tag at or above 66 kV threshold (132 kV) | Role not established | None |
+| relation/14777099 | Inanam | 132000;33000;11000 | transmission | OSM tag at or above 66 kV threshold (132 kV) | Role not established | None |
+| way/153704420 | Kalumpang | 132000 | transmission | OSM tag at or above 66 kV threshold (132 kV) | Role not established | None |
+| way/535598914 | Keningau | 132000 | transmission | OSM tag at or above 66 kV threshold (132 kV) | Role not established | None |
+| way/150166027 | Kota Belud | 132000 | transmission | OSM tag at or above 66 kV threshold (132 kV) | Role not established | None |
+| way/149812789 | Kudat | 132000 | transmission | OSM tag at or above 66 kV threshold (132 kV) | Role not established | None |
+| way/154092508 | Lahad Datu | 132000 | transmission | OSM tag at or above 66 kV threshold (132 kV) | Role not established | None |
+| way/562259460 | Lokawi | 132000 | transmission | OSM tag at or above 66 kV threshold (132 kV) | Role not established | None |
+| way/149851189 | Matunggong | 132000 | transmission | OSM tag at or above 66 kV threshold (132 kV) | Role not established | None |
+| way/562227916 | Mengaris | 132000 | transmission | OSM tag at or above 66 kV threshold (132 kV) | Role not established | None |
+| way/1289620886 | PMU Kota Kinabalu | 132000;33000;11000 | transmission | OSM tag at or above 66 kV threshold (132 kV) | Name indicates PMU (main intake) | S01 glossary: PMU = Pencawang Masuk Utama |
+| way/1289261855 | PMU Minintod | 132000;33000 | transmission | OSM tag at or above 66 kV threshold (132 kV) | Name indicates PMU (main intake) | S01 glossary: PMU = Pencawang Masuk Utama |
+| way/152593793 | Papar | 132000 | transmission | OSM tag at or above 66 kV threshold (132 kV) | Role not established | None |
+| way/535295217 | Pencawang Masuk Utama Nabawan | 132000 | transmission | OSM tag at or above 66 kV threshold (132 kV) | Name indicates PMU (main intake) | S01 glossary: PMU = Pencawang Masuk Utama |
+| way/399307633 | Powertron | 132000 | transmission | OSM tag at or above 66 kV threshold (132 kV) | Role not established | None |
+| way/399307635 | Rogading | 132000 | transmission | OSM tag at or above 66 kV threshold (132 kV) | Role not established | None |
+| way/562298167 | SPR | 132000 | transmission | OSM tag at or above 66 kV threshold (132 kV) | Role not established | None |
+| way/328415534 | Semporna | 132000 | transmission | OSM tag at or above 66 kV threshold (132 kV) | Role not established | None |
+| way/399307631 | Sepangar Bay Power | 132000 | transmission | OSM tag at or above 66 kV threshold (132 kV) | Role not established | None |
+| way/320403741 | TNPG Pangi | 132000 | transmission | OSM tag at or above 66 kV threshold (132 kV) | Role not established | None |
+| way/328415536 | Tawau | 132000 | transmission | OSM tag at or above 66 kV threshold (132 kV) | Role not established | None |
+| way/562400935 | Tenom | 132000 | transmission | OSM tag at or above 66 kV threshold (132 kV) | Role not established | None |
+| way/154092505 | Warisan | 132000 | transmission | OSM tag at or above 66 kV threshold (132 kV) | Role not established | None |
+| way/1289261852 | (unnamed) | 132000 | cable-termination | OSM tag at or above 66 kV threshold (132 kV) | OSM tag says cable termination (not a full substation) | OSM tag only |
+| way/562224734 | (unnamed) | 132000 | transmission | OSM tag at or above 66 kV threshold (132 kV) | Role not established | None |
+| way/562259458 | (unnamed) | 132000 | transmission | OSM tag at or above 66 kV threshold (132 kV) | Role not established | None |
+| way/562424463 | (unnamed) | 132000 | None | OSM tag at or above 66 kV threshold (132 kV) | Role not established | None |
+| way/562731234 | (unnamed) | 132000 | distribution | OSM tag at or above 66 kV threshold (132 kV) | Role not established | None |
+| way/658357995 | (unnamed) | 132000 | transmission | OSM tag at or above 66 kV threshold (132 kV) | Role not established | None |
+| way/691449725 | (unnamed) | 132000 | None | OSM tag at or above 66 kV threshold (132 kV) | Role not established | None |
+| way/691449728 | (unnamed) | 132000 | None | OSM tag at or above 66 kV threshold (132 kV) | Role not established | None |
+| way/1285148283 | Inanam 2 | 66000;11000 | transmission | OSM tag at or above 66 kV threshold (66 kV) | Role not established | None |
+| way/1297583573 | PMU Tuaran | 66000 | transmission | OSM tag at or above 66 kV threshold (66 kV) | Name indicates PMU (main intake) | S01 glossary: PMU = Pencawang Masuk Utama |
+| way/1285444320 | (unnamed) | 66000 | cable_termination_area | OSM tag at or above 66 kV threshold (66 kV) | OSM tag says cable termination (not a full substation) | OSM tag only |
+| way/1285453792 | (unnamed) | 66000 | termination_single_phase | OSM tag at or above 66 kV threshold (66 kV) | OSM tag says cable termination (not a full substation) | OSM tag only |
+| way/1297583567 | (unnamed) | 66000 | transmission | OSM tag at or above 66 kV threshold (66 kV) | Role not established | None |
+| way/1285846737 | PPU Beluran | 33000;11000 | minor_distribution | OSM tag below 66 kV threshold (33 kV) | Name indicates PPU (main distribution) | S01 glossary: PPU = Pencawang Pembahagian Utama |
+| way/1285563833 | PPU Kiawayan | 33000;11000 | minor_distribution | OSM tag below 66 kV threshold (33 kV) | Name indicates PPU (main distribution) | S01 glossary: PPU = Pencawang Pembahagian Utama |
+| way/1286722500 | PPU Kimanis | 33000;11000 | minor_distribution | OSM tag below 66 kV threshold (33 kV) | Name indicates PPU (main distribution) | S01 glossary: PPU = Pencawang Pembahagian Utama |
+| way/152262495 | PPU Kota Marudu | 33000;11000 | minor_distribution | OSM tag below 66 kV threshold (33 kV) | Name indicates PPU (main distribution) | S01 glossary: PPU = Pencawang Pembahagian Utama |
+| way/1285608939 | PPU Lakut | 33000;11000 | minor_distribution | OSM tag below 66 kV threshold (33 kV) | Name indicates PPU (main distribution) | S01 glossary: PPU = Pencawang Pembahagian Utama |
+| way/1285442963 | PPU Nawaban | 33000;11000 | minor_distribution | OSM tag below 66 kV threshold (33 kV) | Name indicates PPU (main distribution) | S01 glossary: PPU = Pencawang Pembahagian Utama |
+| way/1285151074 | PPU Pegalan Keningau | 33000;11000 | minor_distribution | OSM tag below 66 kV threshold (33 kV) | Name indicates PPU (main distribution) | S01 glossary: PPU = Pencawang Pembahagian Utama |
+| way/691383470 | Pencawang Mowtas | 33000 | None | OSM tag below 66 kV threshold (33 kV) | Name indicates a local 'Pencawang' (PE/PP); ratio and ownership not established | Name only |
+| way/1329695402 | Pencawang Pembahagi Utama Manikar | 33000;11000 | distribution | OSM tag below 66 kV threshold (33 kV) | Name indicates PPU (main distribution) | S01 glossary: PPU = Pencawang Pembahagian Utama |
+| way/1089886544 | Pencawang Permai | 33000 | None | OSM tag below 66 kV threshold (33 kV) | Name indicates a local 'Pencawang' (PE/PP); ratio and ownership not established | Name only |
+| way/1286722496 | (unnamed) | 33000 | cable-termination | OSM tag below 66 kV threshold (33 kV) | OSM tag says cable termination (not a full substation) | OSM tag only |
+| way/1286722498 | (unnamed) | 33000 | cable-termination | OSM tag below 66 kV threshold (33 kV) | OSM tag says cable termination (not a full substation) | OSM tag only |
 | way/1073045838 | D'Bayan Resident @ Sutera | None | distribution | No voltage tag | Role not established | None |
 | way/1075983403 | Grace Square | None | minor_distribution | No voltage tag | Role not established | None |
 | node/10095497080 | Joint Pit Nr.3 | None | transmission | No voltage tag | Role not established | None |
@@ -161,12 +161,12 @@ Two independent columns. **Voltage class** comes only from the OSM voltage tag, 
 | way/1074405233 | Sutera Harbour 4 | None | distribution | No voltage tag | Role not established | None |
 | way/1073045837 | The Residency @ Sutera | None | distribution | No voltage tag | Role not established | None |
 
-Substation counts: Role not established = 47; Name indicates a local 'Pencawang' = 46; Name indicates PPU = 9; Name indicates PMU = 5; OSM tag says cable termination = 5; No voltage tag = 58; Transmission-level voltage class = 42; Distribution-level voltage class = 12.
+Substation counts: Role not established = 47; Name indicates a local 'Pencawang' = 46; Name indicates PPU = 9; Name indicates PMU = 5; OSM tag says cable termination = 5; No voltage tag = 58; OSM tag at or above 66 kV threshold = 42; OSM tag below 66 kV threshold = 12.
 
 
 ## Lines (145)
 
-Per-way routes have no independent source in this pass. 66 kV and above is Transmission System by the ECoS Distribution Code (S20); 66 kV ways are OSM-derived and individually unverified until a utility source confirms them. Counts by tagged maximum voltage:
+Per-way routes have no independent source in this pass. SESB's Transmission System is 66 kV and above by the ECoS Distribution Code (S20 s1.2.1); 66 kV ways are OSM-derived and individually unverified until a utility source confirms them. Counts by tagged maximum voltage:
 
 | Max tagged kV | Ways | Named | With operator | With circuits |
 |---|---|---|---|---|

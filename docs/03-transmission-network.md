@@ -5,7 +5,7 @@ Four ideas are kept apart on this page, because the atlas must not blur them:
 
 ## What counts as "transmission" in Sabah (verified, primary)
 
-The ECoS **Sabah Distribution Code** (KOD(E)/ECoS/002/2024, S20) defines in section 1.2 (contents page 12):
+The ECoS **Sabah Distribution Code** (KOD(E)/ECoS/002/2024, S20) defines in section 1.2 (printed page 12):
 - **1.2.1 Transmission System**: the part of the system operating at **66 kV and above**, owned and operated by SESB. SESB's Transmission Division also hosts the Grid System Operator and the Single Buyer.
 - **1.2.2 Distribution System**: the part operating **below 66 kV** (33 kV, 11 kV, 230 V and 400 V). The text adds that another distributor may operate a distribution system at "132kV and below" (embedded distributors), and that the distributor buys power from the Grid System "at Transmission Main Intake Substations".
 
@@ -13,7 +13,7 @@ So **66 kV stays in the transmission scope**. This corrects my first-pass claim 
 
 Two layers inside "66 kV and above":
 1. **The 275/132 kV backbone.** SE-RAMP 2040 (S01) describes the main grid as 275 kV and 132 kV linking all major towns (C13).
-2. **66 kV transmission-class assets.** No utility source I read names a single 66 kV line or substation in Sabah. The 7 OSM line ways and 5 OSM substations tagged 66 kV are **OSM-derived and individually unverified** until SESB or ECoS confirms them. They may be real 66 kV assets, mis-tags, or a different voltage class; I cannot tell which.
+2. **66 kV assets.** No utility source I read names a single 66 kV line or substation in Sabah. The 7 OSM line ways and 5 OSM substations tagged 66 kV are **OSM-derived and individually unverified** until SESB or ECoS confirms them. They may be real 66 kV assets, mis-tags, or a different voltage; I cannot tell which.
 
 33 kV and 11 kV are **distribution** levels by the same code (C30).
 
@@ -22,7 +22,7 @@ Two layers inside "66 kV and above":
 - Two halves: West Coast and East Coast grids joined by the 275 kV East-West Link (Kolopis-Segaliud). It is described as a single corridor, and was under upgrading in 2023 (C17, S01). A Nov 2026 report describes it as linking Kolopis, Penampang with Segaliud (S25).
 - Regional reserve margin: West Coast +44%, East Coast -55% (C10, S01; year not stated near the figure).
 - Kolopis-Segaliud has two circuits; both were out in Sept 2025 and in Nov 2026 (see doc 01; the two events are separate and the Sept 2025 cause is not established).
-- **Sabah-Sarawak 275 kV tie (Lawas-Mengalong): Operational.** Power exchange began 13 Dec 2025 after the two grid operators synchronised the systems; it supplies up to 50 MW from Sarawak to Sabah; part of a 326 km, 881-tower build; the Lawas substation was commissioned Nov 2025 (C20, S29 Sarawak Energy release, excerpt). Design in 2023: 31 km double circuit, 24 km Lawas-border plus 7 km border-Mengalong (C19, S01). A different older Sarawak Energy page says 34 km (S29 related excerpt): length unresolved. In the dataset the tie is `way/1573388797`, 18.0 km in Sarawak; not reconciled with either figure.
+- **Sabah-Sarawak 275 kV tie (Lawas-Mengalong): Operational.** Power exchange began 13 Dec 2025 after the two grid operators synchronised the systems; the official energisation ceremony was held in Kota Kinabalu on 24 Jan 2026. It supplies up to 50 MW from Sarawak to Sabah; part of a 326 km, 881-tower build; the Lawas substation was commissioned Nov 2025 (C20; S29, Sarawak Energy release dated 24 Jan 2026, read as an excerpt because the page returned HTTP 503). **Length discrepancy, not resolved:** SE-RAMP's 2023 design is 31 km double circuit (24 km Lawas-border plus 7 km border-Mengalong; C19, S01), while a Sarawak Energy release dated 13 May 2024 gives 34 km (S35; the figure is owner-cited and I could not re-read the page). In the dataset the tie is `way/1573388797`, 18.0 km in Sarawak; not reconciled with either figure.
 
 ## Sabah Southern Madani Link (SSML)
 
@@ -47,19 +47,19 @@ Two layers inside "66 kV and above":
 
 Only 1 of 145 ways is named, 33 have an operator, 12 have circuits. No source gives a line list with voltages and lengths, so no way is verified individually (gap G07). Mapped length is not circuit length, and OSM voltage tags are contributors' claims.
 
-## Substations (112): voltage class and name-indicated role are separate
+## Substations (112): voltage tag and name-indicated role are separate
 
 Both columns are in `docs/feature_ledger.md`. Neither infers ownership or function.
 
 | Basis | Result |
 |---|---|
-| **Voltage class** (OSM tag only; split at 66 kV per S20) | 42 carry a voltage tag of 66 kV or above (5 at 275 kV, 32 at 132 kV, 5 at 66 kV); 12 carry a tag below 66 kV (33 kV); 58 have no voltage tag |
+| **OSM voltage tag vs the 66 kV threshold** (S20 s1.2.1; the tag says nothing about ownership or system role) | 42 carry a voltage tag at or above 66 kV (5 at 275 kV, 32 at 132 kV, 5 at 66 kV); 12 carry a tag below 66 kV (33 kV); 58 have no voltage tag |
 | **Name-indicated role** (S01 glossary only) | 5 names say PMU (main intake: Mengalong, Kota Kinabalu, Minintod, Tuaran, Nabawan); 9 say PPU / "Pencawang Pembahagi(an) Utama" (main distribution); 46 are local "Pencawang ..." names; 5 are tagged as cable terminations; 47 have no role-indicating name |
 
 Reading the two together:
 - A PMU is where the Transmission System meets the Distribution System ("Transmission Main Intake Substations", S20 s1.2.2). Name-indicated PMUs are therefore transmission-interface sites. "PMU Tuaran" is tagged 66 kV only, and "PMU Kota Kinabalu" carries 132, 33 and 11 kV together, which is consistent with a step-down site, but I verified neither.
-- A 132 kV or 275 kV tag does **not** tell whether a site is a transmission substation, a plant's grid-connection yard or a customer-owned site. Sites beside plants (Powertron, Rogading, SPR, Sepangar Bay Power, TNPG Pangi) may be plant connection yards (not established).
-- One 132 kV way is tagged `substation=distribution` in OSM (`way/562731234`). The tag contradicts the voltage class; neither is trusted.
+- A tag at or above 66 kV does **not** put a site in SESB's Transmission System: s1.2.2 lets another distributor operate a distribution system at 132 kV and below. A 132 kV or 275 kV tag also does **not** tell whether a site is a transmission substation, a plant's grid-connection yard or a customer-owned site. Sites beside plants (Powertron, Rogading, SPR, Sepangar Bay Power, TNPG Pangi) may be plant connection yards (not established).
+- One 132 kV way is tagged `substation=distribution` in OSM (`way/562731234`). Its `substation=distribution` value sits oddly with a 132 kV voltage tag; neither tag is trusted.
 - The 46 local "Pencawang" sites have no voltage tag. Their transformation ratio and ownership are unverified; they are low-voltage-level sites and outside scope.
 - "Segaliud" (275 and 132 kV tags, OSM `substation=transition`) is the East-West Link's eastern end; the meaning of `transition` is unclear.
 

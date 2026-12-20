@@ -12,7 +12,7 @@ Work in progress. Planned contents:
 - **Research notes** in [`docs/`](docs/), with every source listed in [`docs/SOURCES.md`](docs/SOURCES.md).
 
 ## Scope
-In: generation, 275/132 kV backbone, 66 kV transmission-level assets (OSM-derived and individually unverified), major substations. Per the ECoS Sabah Distribution Code, 66 kV and above is transmission; 33 kV and 11 kV are distribution.
+In: generation, 275/132 kV backbone, 66 kV assets (OSM-derived and individually unverified), major substations. Per the ECoS Sabah Distribution Code, 66 kV and above is transmission; 33 kV and 11 kV are distribution.
 Out: street-level 11 kV / 400 V mapping and live outage data. The household journey is shown as a schematic only.
 
 ## Data and licensing
