@@ -1,29 +1,71 @@
 # Sabah Grid Atlas
 
-Interactive map and source-to-socket explainer of Sabah's electricity grid, from power plants to the household socket (nominal 230 V single-phase / 400 V three-phase). Built from OpenStreetMap and public ECoS/SESB reports. A dated static snapshot (December 2026).
+An interactive map and a "source to socket" explainer of Sabah's electricity grid, from power plants to the household socket (nominal 230 V single-phase / 400 V three-phase). It is a dated static snapshot (December 2026) built from OpenStreetMap and public ECoS/SESB reports, for curious Sabahans and students.
 
 > **Disclaimer:** Educational visualization compiled from public ECoS/SESB reports and OpenStreetMap. Not official SESB engineering or survey GIS.
 
-## Status
-Work in progress. Planned contents:
+## The two views
 
-- **Grid map**: power plants, major substations, and 275 kV / 132 kV lines, mostly OpenStreetMap-mapped and unverified as utility assets. Solid lines are OpenStreetMap geometry; approximate markers are drawn differently. The Lahad Datu BESS is documented but has no map point (no defensible location found).
-- **Source-to-Socket explainer**: clickable diagram of generation, step-up, transmission, substations, distribution and the household distribution board.
-- **Research notes** in [`docs/`](docs/), with every source listed in [`docs/SOURCES.md`](docs/SOURCES.md).
+- **Grid Map.** Plants, substations and 132/275 kV lines drawn from OpenStreetMap geometry (always solid lines). Layer toggles, search by name, and a details panel for every feature showing its status, geometry provenance, evidence confidence, coordinate note and sources. Each feature has a link such as `#feature=osm-way-1573388797`.
+- **Source to Socket.** A clickable, explicitly schematic diagram of the chain from generation through step-up, 275/132 kV transmission, main intake substations, 33/11 kV distribution and the 400/230 V last mile to the household supply. Each stage says what the sources document and what is not verified. It is not a surveyed route.
 
-## Scope
-In: generation, 275/132 kV backbone, 66 kV assets (OSM-derived and individually unverified), major substations. Per the ECoS Sabah Distribution Code, 66 kV and above is transmission; 33 kV and 11 kV are distribution.
-Out: street-level 11 kV / 400 V mapping and live outage data. The household journey is shown as a schematic only.
+## What the data is, and how far to trust it
 
-## Data and licensing
-- Code, docs and diagrams: [MIT](LICENSE).
-- OpenStreetMap-derived data (`data/osm_sabah_grid.geojson`): [ODbL 1.0](DATA_LICENSE.md). © OpenStreetMap contributors.
+The map keeps three kinds of information apart. A feature's operational status, the origin of its geometry and the strength of its evidence are shown separately and never merged.
+
+| Kind | What it is | Examples here |
+|---|---|---|
+| **Source-backed fact** | A claim with a cited public source and date | Lawas-Mengalong 275 kV interconnection: power exchange began 13 Dec 2025 (Sarawak Energy release, 24 Jan 2026); Lahad Datu BESS 100 MW / 400 MWh operational since August 2025 (TNB, documented but **not** on the map, see below); SSML project status (news reports) |
+| **Historically evidenced match** | An OSM feature matched by name to a plant that SE-RAMP 2040 listed as existing in 2021/22 | 10 plants. Shown as `Unverified` because that evidence is dated and name-level |
+| **OSM-mapped candidate** | Geometry mapped by OpenStreetMap contributors. No utility source confirms its status, ownership or role | 144 default-visible lines and substations, plus 51 optional features |
+
+Counts: 290 OSM features were extracted. 155 curated records are visible by default (10 SE-RAMP plant matches, the Lawas-Mengalong tie, 144 OSM-mapped candidates). 51 more are off by default (66 kV, regional context, Labuan, unmatched plants, small solar and others). 84 are inventory-only and have no record. Three project records (SSML Phase 1A and 1B, and a Tawau town-centre marker) sit in an off-by-default Projects layer.
+
+The full rules are in [`docs/06-overlay-inclusion-policy.md`](docs/06-overlay-inclusion-policy.md), and every claim is traced in [`docs/SOURCES.md`](docs/SOURCES.md). Open questions are in [`docs/00-research-gaps.md`](docs/00-research-gaps.md).
+
+## Limitations
+
+- **Not official.** It is not SESB engineering or survey GIS. Do not use it for planning, design, safety or work near live equipment.
+- **Not live.** It is a snapshot. There is no live dashboard and no outage data, and it does not update itself.
+- **OSM completeness is unknown.** The Geofabrik extract is dated 19 December 2026, its integrity is unverified, and a feature that is missing may simply be unmapped.
+- **Mapped is not verified.** A feature on the map is not proof that it exists, is energised or belongs to SESB. 66 kV features are OSM tags only.
+- **No Lahad Datu BESS point.** The BESS is documented, but no defensible location was found, so it is not drawn.
+- **No SSML route.** Only project information is shown. No alignment, connector or Upper Padas marker is drawn, because none could be located defensibly.
+- **Scope.** Generation, the 275/132 kV backbone, 66 kV assets and major substations. No street-level 11 kV / 400 V mapping.
+
+## The 2026 snapshot
+
+- **OSM geometry:** 19 December 2026 (Geofabrik extract).
+- **Supporting evidence** has its own source-specific dates, shown on each feature (for example SE-RAMP 2040 data from 2021/22, a Sarawak Energy release of 24 January 2026, SSML news up to 30 November 2026).
+- The 19 December date applies to the map geometry only. It does not mean any asset's status was independently verified that day.
+
+## Screenshots
+
+| Grid Map (desktop) | Grid Map (mobile) |
+|---|---|
+| ![Grid Map on a desktop screen with real OpenStreetMap tiles](docs/screenshots/grid-map-desktop.png) | ![Grid Map on a 375 px mobile screen](docs/screenshots/grid-map-mobile.png) |
+
+| Source to Socket (desktop) | Source to Socket (mobile) |
+|---|---|
+| ![Source to Socket explainer on desktop](docs/screenshots/source-to-socket-desktop.png) | ![Source to Socket explainer on mobile](docs/screenshots/source-to-socket-mobile.png) |
+
+The map screenshots were captured on 20 December 2026 in a headless browser with real OpenStreetMap tiles loaded (HTTP 200 for all requested tiles).
 
 ## Run locally
+
 ```bash
 python -m http.server 8000
 # open http://localhost:8000
 ```
 
+Plain HTML, CSS and JavaScript with no build step and no backend. It uses vendored [Leaflet](https://leafletjs.com/) 1.9.4 (`vendor/leaflet/`, BSD-2-Clause). All paths are relative, so it also works from a sub-path such as a GitHub Pages project site. It is intended for GitHub Pages but has **not been deployed yet**. The basemap is the standard OpenStreetMap tile service, requested only while someone views the map; the provider is set in one constant (`TILES` in `app.js`).
+
+## Data and licensing
+
+- Code, documentation and diagrams: [MIT](LICENSE). Vendored Leaflet keeps its own licence (`vendor/leaflet/LICENSE`).
+- OpenStreetMap-derived data (`data/osm_sabah_grid.geojson` and the OSM-derived parts of `data/curated_overlays.json`): [ODbL 1.0](DATA_LICENSE.md). © OpenStreetMap contributors.
+- Regenerate or check the curated data with `python3 -I scripts/build_curated_overlays.py` and `python3 -I scripts/validate_curated_overlays.py`.
+
 ## Built with
-Leaflet or MapLibre GL JS, plain HTML/CSS/JS, and Claude Code.
+
+Leaflet 1.9.4, plain HTML/CSS/JS, OpenStreetMap data, and Claude Code.
