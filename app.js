@@ -75,6 +75,19 @@
     return base;
   }
 
+  function lineSwatch(color, w, dashed) {
+    return '<svg width="24" height="12" aria-hidden="true"><line x1="2" y1="6" x2="22" y2="6" stroke="' + color + '" stroke-width="' + w +
+           '" stroke-linecap="round"' + (dashed ? ' stroke-dasharray="4 4"' : '') + '/></svg>';
+  }
+  // The map symbol a layer draws with, taken from the same style functions as the map itself.
+  function layerSwatch(id) {
+    var span = el('span', { class: 'swatch', 'aria-hidden': 'true' });
+    var fake = { layer: id, type: id.indexOf('plants') === 0 ? 'power_plant' : id === 'projects_ssml' ? 'locality_marker' : '' };
+    if (/lines|network|interconnection/.test(id)) { var s = lineStyle(fake); span.innerHTML = lineSwatch(s.color, s.weight); }
+    else { var m = markerStyle(fake); span.innerHTML = svgIcon(m.shape, { size: 16, stroke: m.stroke, fill: m.fill, dashed: m.dashed }); }
+    return span;
+  }
+
   /* ---------- data load and join ---------- */
   function getJSON(url) {
     return fetch(url).then(function (r) { if (!r.ok) throw new Error(url + ' -> HTTP ' + r.status); return r.json(); });
@@ -178,18 +191,22 @@
         cb.checked = l.on;
         cb.addEventListener('change', function () { setLayer(l.id, cb.checked); });
         var cnt = l.records.length + ' record' + (l.records.length === 1 ? '' : 's') + (plotted < l.records.length ? ', ' + plotted + ' on map' : '');
-        var row = el('div', { class: 'layer-row' }, cb,
-          el('label', { for: cid }, l.def.label + ' ', el('span', { class: 'count', text: '(' + cnt + ')' }),
-             el('span', { class: 'desc', text: l.def.description })));
-        box.appendChild(row);
+        var desc = el('p', { class: 'desc', id: 'desc-' + l.id, text: cnt + '. ' + l.def.description });
+        desc.hidden = true;
+        var more = el('button', { type: 'button', class: 'more', 'aria-expanded': 'false', 'aria-controls': 'desc-' + l.id,
+                                  'aria-label': 'About ' + l.def.label, title: 'About this layer' });
+        more.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>';
+        more.addEventListener('click', function () { desc.hidden = !desc.hidden; more.setAttribute('aria-expanded', String(!desc.hidden)); });
+        var row = el('div', { class: 'layer-row' }, cb, layerSwatch(l.id),
+          el('label', { for: cid }, l.def.label + ' ', el('span', { class: 'count', text: String(l.records.length) })), more);
+        box.appendChild(row); box.appendChild(desc);
         var info = l.records.filter(function (r) { return !r._plotted; });
         if (info.length) {
-          var sub = el('div', { class: 'layer-row', id: 'info-' + l.id, hidden: l.on ? null : '' });
+          var sub = el('div', { class: 'info-only', id: 'info-' + l.id });
           sub.hidden = !l.on;
           var wrap = el('div', null, el('span', { class: 'desc', text: 'Information only, not plotted:' }));
           info.forEach(function (r) {
             var bt = el('button', { type: 'button', class: 'linkish', text: r.name });
-            bt.style.cssText = 'display:block;background:none;border:0;padding:2px 0;color:#0b5cad;text-align:left;font:inherit;font-size:.82rem;cursor:pointer;text-decoration:underline';
             bt.addEventListener('click', function () { select(r, { fit: false }); });
             wrap.appendChild(bt);
           });
@@ -215,13 +232,14 @@
   }
   function updateStatus() {
     var total = state.records.length, def = state.records.filter(function (r) { return r.default_visible; }).length;
-    $('status-line').textContent = visibleCount() + ' records plotted on the map (' + def + ' shown by default, ' + total +
-      ' curated in total). 290 OSM inventory features; 84 have no record.' + (state.joinFailures ? ' WARNING: ' + state.joinFailures + ' records failed to join.' : '');
+    $('status-line').textContent = visibleCount() + ' records plotted \u00b7 ' + def + ' on by default \u00b7 ' + total + ' in total' +
+      (state.joinFailures ? '. WARNING: ' + state.joinFailures + ' records failed to join.' : '');
   }
 
   /* ---------- legend ---------- */
   function buildLegend() {
     var host = $('legend-body'); host.textContent = '';
+    $('legend-caution').textContent = 'Most features here are mapped by OpenStreetMap contributors and are not confirmed by SESB, ECoS or any utility source. A feature on the map is not proof that it exists, is energised, or is owned by SESB. The Lahad Datu BESS (operational, TNB) has no map point because no defensible location was found. 290 features were extracted from OpenStreetMap; 84 have no record here.';
     function item(svg, text) { var d = el('div', { class: 'item' }); d.innerHTML = svg; d.appendChild(el('span', { text: text })); host.appendChild(d); }
     function line(color, w, text) { item('<svg width="26" height="10"><line x1="1" y1="5" x2="25" y2="5" stroke="' + color + '" stroke-width="' + w + '" stroke-linecap="round"/></svg>', text); }
     host.appendChild(el('p', null, el('strong', { text: 'OSM-mapped geometry (solid)' })));
@@ -240,7 +258,6 @@
     item(svgIcon('circle', { size: 22, stroke: COLORS.c66, fill: 'rgba(255,255,255,.6)', dashed: true }), 'Tawau town-centre locality marker (Projects layer). Not a substation.');
     host.appendChild(el('p', null, el('strong', { text: 'Project information' })));
     host.appendChild(el('p', { text: 'SSML Phase 1A and 1B are listed as text in the Projects layer. No route, connector or Upper Padas marker is drawn because none could be located defensibly.' }));
-    host.appendChild(el('p', { class: 'caution', text: 'Most features here are mapped by OpenStreetMap contributors and are not confirmed by SESB, ECoS or any utility source. A feature on the map is not proof that it exists, is energised, or is owned by SESB. The Lahad Datu BESS (operational, TNB) has no map point because no defensible location was found.' }));
   }
 
   /* ---------- selection, highlight ---------- */
@@ -305,7 +322,7 @@
   }
   function showDetails(rec) {
     var host = $('drawer-body'); host.textContent = '';
-    host.appendChild(el('h2', { text: rec.name }));
+    host.appendChild(el('h2', null, layerSwatch(rec.layer), rec.name));
     var lay = state.layers[rec.layer].def.label;
     host.appendChild(el('p', { class: 'sub', text: (TYPE_LABEL[rec.type] || rec.type) + ' \u00b7 Layer: ' + lay }));
     if (!rec._plotted) host.appendChild(el('div', { class: 'notice', text: 'Information only. This record has no map geometry and is not plotted.' }));
@@ -449,33 +466,32 @@
       { n: '9', t: 'Meter and household distribution board', v: '230 V / 400 V', st: 'Partly documented',
         doc: 'SE-RAMP mentions smart or remote meters for selected customers.', no: 'Distribution-board specification and RCCB rules (need ST/ECoS guidelines).' } ] }
   ];
+  // Line colour per stage follows the map key; levels below 66 kV are not mapped, so they stay neutral.
+  var STAGE_COLOR = { '1': COLORS.plant, '2': COLORS.c132, '3': COLORS.c275, '3a': COLORS.c275, '4': COLORS.c132,
+                      '5': COLORS.cbuf, '6': COLORS.cbuf, '7': COLORS.cbuf, '8': COLORS.sub, '9': COLORS.sub };
   function buildExplainer() {
     var host = $('explainer');
     host.appendChild(el('h2', { text: 'Source to Socket: how power reaches a Sabah home' }));
     host.appendChild(el('div', { class: 'schematic-banner', text: 'This is a schematic of the typical chain, not a surveyed electrical route and not to scale. It shows documented system structure; it does not claim that any particular mapped plant or substation sits at any stage.' }));
     host.appendChild(el('p', { text: 'Select a stage to see what the sources document and what is not verified.' }));
-    var prevBand = false;
     BANDS.forEach(function (b) {
-      if (prevBand) host.appendChild(el('div', { class: 'arrow', text: '\u25bc', 'aria-hidden': 'true' }));
-      prevBand = true;
-      var box = el('div', { class: 'band ' + b.cls }, el('h3', { text: b.title }));
+      var box = el('section', { class: 'band' }, el('h3', { text: b.title }));
       if (b.note) box.appendChild(el('p', { class: 'thr', text: b.note }));
       b.stages.forEach(function (s) {
-        var btn = el('button', { type: 'button', class: 'stage', 'aria-expanded': 'false' },
+        var detail = el('div', { class: 'detail', id: 'stage-' + s.n },
+          el('h4', { text: 'Documented' }), el('p', { text: s.doc }),
+          el('h4', { text: 'Not verified' }), el('p', { text: s.no }));
+        detail.hidden = true;
+        var btn = el('button', { type: 'button', class: 'stage-head', 'aria-expanded': 'false', 'aria-controls': 'stage-' + s.n },
           el('span', { class: 't' }, el('span', { text: s.n + '. ' + s.t }), el('span', { class: 'v', text: s.v })),
-          el('span', { class: 'v', text: s.st }));
-        var detail = null;
-        btn.addEventListener('click', function (e) {
-          if (detail && detail.contains(e.target)) return;
-          var open = btn.getAttribute('aria-expanded') === 'true';
-          btn.setAttribute('aria-expanded', String(!open));
-          if (open) { btn.removeChild(detail); detail = null; return; }
-          detail = el('span', { class: 'detail', style: 'display:block' },
-            el('h4', { text: 'Documented' }), el('span', { style: 'display:block', text: s.doc }),
-            el('h4', { text: 'Not verified' }), el('span', { style: 'display:block', text: s.no }));
-          btn.appendChild(detail);
+          el('span', { class: 'st', text: s.st }));
+        btn.addEventListener('click', function () {
+          detail.hidden = !detail.hidden; btn.setAttribute('aria-expanded', String(!detail.hidden));
         });
-        box.appendChild(btn);
+        var stage = el('div', { class: 'stage' }, btn, detail);
+        stage.style.setProperty('--line-color', STAGE_COLOR[s.n]);
+        if (s.n === '3a') stage.classList.add('future');
+        box.appendChild(stage);
       });
       host.appendChild(box);
     });
