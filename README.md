@@ -102,7 +102,21 @@ These automated tests **stub the OpenStreetMap tiles** with a flat grey image so
 
 - Code, documentation and diagrams: [MIT](LICENSE). Vendored Leaflet keeps its own licence (`vendor/leaflet/LICENSE`).
 - OpenStreetMap-derived data (`data/osm_sabah_grid.geojson` and the OSM-derived parts of `data/curated_overlays.json`): [ODbL 1.0](DATA_LICENSE.md). © OpenStreetMap contributors.
-- Regenerate or check the curated data with `python3 -I scripts/build_curated_overlays.py` and `python3 -I scripts/validate_curated_overlays.py`.
+- Regenerate or check the curated data with `python3 -I scripts/build_curated_overlays.py` and `python3 -I scripts/validate_curated_overlays.py`. Per-plant evidence is edited in `data/evidence_registry.json`.
+
+## Rebuilding the OSM snapshot
+
+`scripts/fetch_osm_grid.py --download` fetches Geofabrik's `-latest` file, which changes daily. The committed data comes from the dated 19 December 2026 file (Geofabrik may not keep it indefinitely):
+
+```bash
+python scripts/fetch_osm_grid.py --download \
+  --pbf-url https://download.geofabrik.de/asia/malaysia-singapore-brunei-261219.osm.pbf \
+  --pbf data/raw/malaysia-singapore-brunei-261219.osm.pbf \
+  --expected-sha256 b3e1ac357f244b9e90b59fbb63886bd958233bd6b747b3ae3d6a45bcffbcb753 \
+  --accepted-absent-boundary-ways 1120240919,1120240920
+```
+
+The script refuses to overwrite the committed data from a PBF with a different SHA-256 unless you pass `--replace-snapshot`. A rebuild also rewrites timestamps, performance figures and the integrity record, so review the diff before committing it.
 
 ## Built with
 

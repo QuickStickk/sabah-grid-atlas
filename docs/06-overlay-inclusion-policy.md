@@ -1,6 +1,6 @@
 # Phase 3: curated-overlay inclusion policy and result
 
-Status: policy approved with amendments 20 Dec 2026 and implemented in `data/curated_overlays.json` (commit `7c28a55`). This page describes the **actual result**. Build with `scripts/build_curated_overlays.py`; check with `scripts/validate_curated_overlays.py`.
+Status: policy approved with amendments 20 Dec 2026 and implemented in `data/curated_overlays.json` (commit `7c28a55`). This page describes the **actual result**. Build with `scripts/build_curated_overlays.py`; check with `scripts/validate_curated_overlays.py`. Per-plant evidence and the one operational exception live in `data/evidence_registry.json`, which also feeds `scripts/build_feature_ledger.py`; edit it there, then rebuild both (`scripts/test_generated_files.py` fails if a generated file is stale).
 
 **Central principle.** The 155 default-visible records are not 155 independently verified assets. They are **10 historically evidenced plant matches** (listed as existing in SE-RAMP 2040, 2021/22), **1 interconnection with independent operating evidence** (Lawas-Mengalong) and **144 OSM-mapped infrastructure candidates**. Legend and popups must keep that distinction visible.
 
