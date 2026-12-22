@@ -1,0 +1,207 @@
+{
+ "description": "Source of truth for per-facility research conclusions. scripts/build_feature_ledger.py and scripts/build_curated_overlays.py both read it. 'status' is the current operational status; 'evidence' may be historical and 'status_as_of' dates it. Source ids are in docs/SOURCES.md.",
+ "operational_exception": {
+  "osm_ref": "way/1573388797",
+  "status": "Operational",
+  "status_as_of": "2026-01-24",
+  "status_basis": "Sarawak Energy release (S29, full text read by the owner): power exchange began 13 Dec 2025; up to 50 MW at publication (24 Jan 2026); flow Sarawak to Sabah. OSM way is named 'Lawas-Mengalong'. Current transfer limit not known.",
+  "evidence_confidence": "Medium",
+  "source_ids": [
+   "S29",
+   "S18"
+  ],
+  "source_url": "https://www.sarawakenergy.com/media-info/media-releases/2026/energisation-of-sarawak-sabah-interconnection-strengthens-regional-grid-network-2",
+  "note": "Line length is not stated here: SE-RAMP design 31 km vs 34 km in the Sarawak minister's speech (S36) is unresolved; 326 km / 881 towers is the whole regional grid expansion; only part of this OSM way lies in Sabah."
+ },
+ "plants": {
+  "relation/15446327": {
+   "curated_group": "se_ramp_listed",
+   "status": "Unverified",
+   "status_as_of": "2021/2022",
+   "evidence": "S01: LSS Tadau 50 MW (Suria 2.0 + Lumina 48.0)",
+   "note": ""
+  },
+  "relation/16204619": {
+   "curated_group": null,
+   "status": "Unverified",
+   "status_as_of": null,
+   "evidence": "none",
+   "note": "Relation 'Ranhill Powertron I & II' may duplicate the Teluk Salut and Rugading polygons; S01 label-to-site match unresolved"
+  },
+  "relation/18183964": {
+   "curated_group": "small_solar",
+   "status": "Unverified",
+   "status_as_of": null,
+   "evidence": "none",
+   "note": "no independent source retrieved in this research pass"
+  },
+  "way/1088825442": {
+   "curated_group": "se_ramp_listed",
+   "status": "Unverified",
+   "status_as_of": "2021/2022",
+   "evidence": "S01: 'SESB SJ Sandakan' (GT Batu Sapi & GT Gantisan, diesel 53.4 MW label)",
+   "note": "OSM 36 MW / 'oil' vs 53.4 MW; S01 lists two gas turbines at two sites"
+  },
+  "way/1139085568": {
+   "curated_group": "se_ramp_listed",
+   "status": "Unverified",
+   "status_as_of": "2021/2022",
+   "evidence": "S01 note 5: Serudong (33 MW) recommissioned in 2022",
+   "note": "OSM has no output tag"
+  },
+  "way/1139085569": {
+   "curated_group": "se_ramp_listed",
+   "status": "Unverified",
+   "status_as_of": "2021/2022",
+   "evidence": "S01: 'SESB SJ Patau2' CCGT/OCGT gas 70.9 MW label (Labuan)",
+   "note": "OSM 103.4 MW vs 70.9 MW; basis unknown"
+  },
+  "way/1326260557": {
+   "curated_group": "small_solar",
+   "status": "Unverified",
+   "status_as_of": null,
+   "evidence": "none",
+   "note": "no independent source retrieved in this research pass"
+  },
+  "way/1326268616": {
+   "curated_group": "small_solar",
+   "status": "Unverified",
+   "status_as_of": null,
+   "evidence": "none",
+   "note": "no independent source retrieved in this research pass"
+  },
+  "way/1326271432": {
+   "curated_group": "small_solar",
+   "status": "Unverified",
+   "status_as_of": null,
+   "evidence": "none",
+   "note": "no independent source retrieved in this research pass"
+  },
+  "way/1326272940": {
+   "curated_group": "small_solar",
+   "status": "Unverified",
+   "status_as_of": null,
+   "evidence": "none",
+   "note": "no independent source retrieved in this research pass"
+  },
+  "way/1326462019": {
+   "curated_group": "small_solar",
+   "status": "Unverified",
+   "status_as_of": null,
+   "evidence": "none",
+   "note": "no independent source retrieved in this research pass"
+  },
+  "way/1326466231": {
+   "curated_group": "small_solar",
+   "status": "Unverified",
+   "status_as_of": null,
+   "evidence": "none",
+   "note": "no independent source retrieved in this research pass"
+  },
+  "way/1326469323": {
+   "curated_group": "small_solar",
+   "status": "Unverified",
+   "status_as_of": null,
+   "evidence": "none",
+   "note": "no independent source retrieved in this research pass"
+  },
+  "way/1329695413": {
+   "curated_group": "small_solar",
+   "status": "Unverified",
+   "status_as_of": null,
+   "evidence": "none",
+   "note": "no independent source retrieved in this research pass"
+  },
+  "way/1329695416": {
+   "curated_group": "small_solar",
+   "status": "Unverified",
+   "status_as_of": null,
+   "evidence": "none",
+   "note": "no independent source retrieved in this research pass"
+  },
+  "way/1329700912": {
+   "curated_group": "small_solar",
+   "status": "Unverified",
+   "status_as_of": null,
+   "evidence": "none",
+   "note": "no independent source retrieved in this research pass"
+  },
+  "way/1329700917": {
+   "curated_group": "small_solar",
+   "status": "Unverified",
+   "status_as_of": null,
+   "evidence": "none",
+   "note": "no independent source retrieved in this research pass"
+  },
+  "way/1329700921": {
+   "curated_group": "small_solar",
+   "status": "Unverified",
+   "status_as_of": null,
+   "evidence": "none",
+   "note": "no independent source retrieved in this research pass"
+  },
+  "way/320403769": {
+   "curated_group": "se_ramp_listed",
+   "status": "Unverified",
+   "status_as_of": "2021/2022",
+   "evidence": "S01 SE-RAMP 2040 map: 'SESB Tenom Pangi HEP' (existing, 2021)",
+   "note": "OSM 72.56 MW vs a 66.9 MW label near it in SE-RAMP (label attribution ambiguous; nameplate vs dependable unknown)"
+  },
+  "way/399307612": {
+   "curated_group": "unmatched_gas",
+   "status": "Unverified",
+   "status_as_of": null,
+   "evidence": "S01 lists IPPs 'RPI' and 'RPII' (CCGT gas, 190.0 MW each) but no site names",
+   "note": "OSM operator tag says 'Ranhill Powertron II'; match of this polygon to S01 'RPII' is inferred, not established. Not treated as a verified 190 MW plant"
+  },
+  "way/399307648": {
+   "curated_group": "se_ramp_listed",
+   "status": "Unverified",
+   "status_as_of": "2021/2022",
+   "evidence": "S01: IPP 'SBPC' CCGT gas 100.0 MW",
+   "note": ""
+  },
+  "way/399307649": {
+   "curated_group": "unmatched_gas",
+   "status": "Unverified",
+   "status_as_of": null,
+   "evidence": "S01 lists IPPs 'RPI' and 'RPII' (CCGT gas, 190.0 MW each) but no site names",
+   "note": "OSM operator tag says 'Ranhill Powertron'; match to S01 'RPI' is inferred, not established. Not treated as a verified 190 MW plant"
+  },
+  "way/562298161": {
+   "curated_group": "se_ramp_listed",
+   "status": "Unverified",
+   "status_as_of": "2021/2022",
+   "evidence": "S01: IPP 'SPR' CCGT gas 100.0 MW",
+   "note": "Full name of SPR not stated in S01"
+  },
+  "way/562298162": {
+   "curated_group": "se_ramp_listed",
+   "status": "Unverified",
+   "status_as_of": "2021/2022",
+   "evidence": "S01: IPP 'KPSB' CCGT gas 285.0 MW",
+   "note": "OSM operator 'Petronas' unverified; S01 names KPSB. A separate ~100 MW engine plant at Kimanis is reported by a vendor press release (S12) with no construction status: Unverified"
+  },
+  "way/562662602": {
+   "curated_group": "se_ramp_listed",
+   "status": "Unverified",
+   "status_as_of": "2021/2022",
+   "evidence": "S01: 'SESB SJ Kubota' (diesel; 55.0 MW label)",
+   "note": "OSM 64 MW vs S01 55.0 MW; basis (nameplate/dependable) unknown"
+  },
+  "way/842051834": {
+   "curated_group": "small_solar",
+   "status": "Unverified",
+   "status_as_of": null,
+   "evidence": "none",
+   "note": "no independent source retrieved in this research pass"
+  },
+  "way/947011953": {
+   "curated_group": "se_ramp_listed",
+   "status": "Unverified",
+   "status_as_of": "2021/2022",
+   "evidence": "S01: 'SESB SJ Tawau' (22.0 MW label)",
+   "note": "OSM 32.7 MW vs 22.0 MW; label attribution ambiguous"
+  }
+ }
+}
