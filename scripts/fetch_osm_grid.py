@@ -917,7 +917,7 @@ def download_pbf(dest, url=PBF_URL, opener=urllib.request.urlopen, chunk=1 << 20
         import os
         os.replace(part, dest)
         meta_path = dest.with_name(dest.name + ".meta.json")
-        meta_path.write_text(json.dumps(meta, indent=1))
+        meta_path.write_text(json.dumps(meta, indent=1), encoding="utf-8")
         return meta
     finally:
         if part.exists():
@@ -1028,7 +1028,7 @@ def load_integrity(pbf):
     """Integrity record for the PBF: sidecar written by download_pbf, else 'unknown'."""
     side = pbf.with_name(pbf.name + ".meta.json")
     if side.exists():
-        m = json.loads(side.read_text())
+        m = json.loads(side.read_text(encoding="utf-8"))
         return {"integrity": m.get("integrity", "UNKNOWN"), "md5_published": m.get("md5_published"),
                 "last_modified": m.get("last_modified"), "downloaded_utc": m.get("downloaded_utc")}
     return {"integrity": "UNVERIFIED_NO_DOWNLOAD_RECORD",
@@ -1179,7 +1179,7 @@ def main():
                       "Lengths are mapped way-km, not circuit-km.",
                       "found_via is provenance only; area_location is the geographic label."]}
     fc = {"type": "FeatureCollection", "metadata": meta, "features": features}
-    OUT.write_text(json.dumps(fc, separators=(",", ":")))
+    OUT.write_text(json.dumps(fc, separators=(",", ":")), encoding="utf-8")
     size_mb = OUT.stat().st_size / 1e6
 
     kinds = Counter(f["properties"]["kind"] for f in features)
@@ -1196,7 +1196,7 @@ def main():
              "rejected_boundary_exceptions": decision["rejected"],
              "boundary_exception_errors": decision["errors"],
              "completeness": completeness, "boundaries": infos}
-    args.report.write_text(json.dumps(audit, indent=1, default=str))
+    args.report.write_text(json.dumps(audit, indent=1, default=str), encoding="utf-8")
 
     print(f"\nOSM extract timestamp: {provenance.get('osm_extract_timestamp') or 'NOT AVAILABLE in file header'}")
     print(report_text(rep, infos))
