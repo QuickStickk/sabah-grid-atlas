@@ -37,9 +37,12 @@
         <h2 id="layers-h">Layers</h2>
         <div id="layer-list"></div>
       </section>
-      <section aria-labelledby="legend-h" class="legend" id="legend">
-        <h2 id="legend-h">Legend</h2>
-        <div id="legend-body"></div>
+      <section class="legend" id="legend" aria-label="Legend">
+        <p class="caution" id="legend-caution"></p>
+        <details id="legend-details">
+          <summary>Full legend</summary>
+          <div id="legend-body"></div>
+        </details>
       </section>
     </aside>
     <div id="map" class="map" aria-label="Map of Sabah's electricity grid"></div>
@@ -55,7 +58,7 @@
 </main>
 
 <footer class="footer" id="footer">
-  <span>&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL 1.0). OSM geometry snapshot: 19 December 2026; status evidence carries its own source dates.</span>
+  <span>&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL 1.0). OSM geometry snapshot: 19 December 2026<span class="wide">; status evidence carries its own source dates</span>.</span>
   <span><a href="https://github.com/QuickStickk/sabah-grid-atlas/blob/main/docs/SOURCES.md" target="_blank" rel="noopener">Sources</a> &middot; <a href="https://github.com/QuickStickk/sabah-grid-atlas/blob/main/docs/06-overlay-inclusion-policy.md" target="_blank" rel="noopener">Inclusion policy</a></span>
 </footer>
 

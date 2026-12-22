@@ -51,7 +51,7 @@ The full rules are in [`docs/06-overlay-inclusion-policy.md`](docs/06-overlay-in
 |---|---|
 | ![Source to Socket explainer on desktop](docs/screenshots/source-to-socket-desktop.png) | ![Source to Socket explainer on mobile](docs/screenshots/source-to-socket-mobile.png) |
 
-The map screenshots were captured on 20 December 2026 in a headless browser with real OpenStreetMap tiles loaded (HTTP 200 for all requested tiles).
+The screenshots were captured on 22 December 2026 in a headless browser with real OpenStreetMap tiles loaded (HTTP 200 for all requested tiles).
 
 ## Run locally
 

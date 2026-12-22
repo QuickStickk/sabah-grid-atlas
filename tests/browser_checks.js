@@ -46,6 +46,13 @@ fs.mkdirSync(SHOTS,{recursive:true});
   ok(label+' disclaimer+footer+snapshot', await page.locator('#disclaimer').isVisible() && (await page.locator('#footer').innerText()).includes('19 December 2026') && (await page.locator('#footer').innerText()).includes('OpenStreetMap contributors'));
   ok(label+' leaflet attribution', (await page.locator('.leaflet-control-attribution').innerText()).includes('OpenStreetMap'));
   await page.screenshot({path:`${SHOTS}/${label}-map-stubbed.png`});
+  // layer rows: map-symbol swatch, details on demand
+  await side();
+  ok(label+' every layer row has a symbol swatch', await page.evaluate(()=>[...document.querySelectorAll('[data-layer]')].every(c=>c.closest('.layer-row').querySelector('.swatch svg'))));
+  const info = page.locator('button[aria-controls="desc-lines_275kv"]');
+  const hidden0 = await page.locator('#desc-lines_275kv').isHidden(); await info.click();
+  ok(label+' layer details open on demand', hidden0 && await page.locator('#desc-lines_275kv').isVisible() && await info.getAttribute('aria-expanded')==='true');
+  ok(label+' caution visible with legend closed', await page.locator('.caution').isVisible() && !(await page.locator('#legend-details').getAttribute('open')!==null));
   // layer toggles: counts
   await side();
   const ids = await page.evaluate(()=>[...document.querySelectorAll('[data-layer]')].map(c=>c.dataset.layer));
@@ -114,6 +121,7 @@ fs.mkdirSync(SHOTS,{recursive:true});
   await page.keyboard.press('End'); st=await page.evaluate(()=>[document.activeElement.id,document.getElementById('tab-explainer').getAttribute('aria-selected'),document.getElementById('tab-map').getAttribute('aria-selected')]); ok(label+' End -> explainer', st[0]==='tab-explainer'&&st[1]==='true'&&st[2]==='false');
   await page.screenshot({path:`${SHOTS}/${label}-explainer.png`});
   ok(label+' explainer stage expands', await (async()=>{await page.locator('.stage').nth(2).click(); return (await page.locator('.stage').nth(2).innerText()).toLowerCase().includes('not verified');})());
+  ok(label+' stage detail is outside its button', await page.evaluate(()=>document.querySelectorAll('.stage button h4').length===0 && document.querySelectorAll('.stage button[aria-expanded="true"]').length===1));
   ok(label+' disclaimer+footer on explainer', await page.locator('#disclaimer').isVisible()&&await page.locator('#footer').isVisible());
   ok(label+' no horizontal overflow (explainer)', await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1));
   // deep link while on explainer switches to map
