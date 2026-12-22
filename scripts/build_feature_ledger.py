@@ -72,7 +72,7 @@ def name_role(p):
 
 
 def main():
-    fc = json.loads((ROOT / "data/osm_sabah_grid.geojson").read_text())
+    fc = json.loads((ROOT / "data/osm_sabah_grid.geojson").read_text(encoding="utf-8"))
     by = collections.defaultdict(list)
     for f in fc["features"]:
         by[f["properties"]["kind"]].append(f["properties"])
@@ -111,7 +111,7 @@ def main():
     for kv in sorted(g, key=lambda k: -(k or 0)):
         v = g[kv]
         out.append(f"| {kv} | {len(v)} | {sum(1 for p in v if p.get('name'))} | {sum(1 for p in v if p.get('operator'))} | {sum(1 for p in v if p.get('circuits'))} |")
-    (ROOT / "docs/feature_ledger.md").write_text("\n".join(out) + "\n")
+    (ROOT / "docs/feature_ledger.md").write_text("\n".join(out) + "\n", encoding="utf-8")
     print({k: len(v) for k, v in by.items()}, {f'{a}:{b}': v for (a, b), v in counts.items()})
 
 

@@ -131,7 +131,7 @@
         lyr = L.polyline(ll, Object.assign({ renderer: canvas }, lineStyle(rec)));
         rec._bounds = lyr.getBounds();
       } else return;
-      lyr.bindTooltip(rec.name, { sticky: true });
+      lyr.bindTooltip(el('span', { text: rec.name }), { sticky: true }); // element, not string: Leaflet parses strings as HTML
       lyr.on('click', function (e) { if (e.originalEvent) L.DomEvent.stopPropagation(e); select(rec, { fit: false }); });
       L_.group.addLayer(lyr); rec._lyr = lyr; rec._plotted = true;
     });

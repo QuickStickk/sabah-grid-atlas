@@ -70,13 +70,13 @@ LAYERS = {
 
 
 def load_features():
-    return [f["properties"] for f in json.loads(GEOJSON.read_text())["features"]]
+    return [f["properties"] for f in json.loads(GEOJSON.read_text(encoding="utf-8"))["features"]]
 
 
 def ledger_plant_evidence():
     out = {}
     in_plants = False
-    for line in LEDGER.read_text().splitlines():
+    for line in LEDGER.read_text(encoding="utf-8").splitlines():
         if line.startswith("## Plants"):
             in_plants = True
             continue
@@ -320,7 +320,7 @@ def main():
         "layers": {k: {"label": v[0], "default_visible": v[1], "description": v[2]} for k, v in LAYERS.items()},
         "records": recs,
     }
-    OUT.write_text(json.dumps(doc, indent=1, ensure_ascii=False) + "\n")
+    OUT.write_text(json.dumps(doc, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
     print("buckets", buckets, "records", len(recs))
 
 

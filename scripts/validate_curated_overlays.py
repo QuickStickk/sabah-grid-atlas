@@ -3,9 +3,9 @@
 import collections, json, re, sys
 from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
-doc = json.loads((ROOT / "data/curated_overlays.json").read_text())
-feats = json.loads((ROOT / "data/osm_sabah_grid.geojson").read_text())["features"]
-src_txt = (ROOT / "docs/SOURCES.md").read_text()
+doc = json.loads((ROOT / "data/curated_overlays.json").read_text(encoding="utf-8"))
+feats = json.loads((ROOT / "data/osm_sabah_grid.geojson").read_text(encoding="utf-8"))["features"]
+src_txt = (ROOT / "docs/SOURCES.md").read_text(encoding="utf-8")
 src_ids = set(re.findall(r"^\| (S\d+) \|", src_txt, re.M))
 STATUS = {"Operational", "Under_Construction", "Planned", "Proposed", "Historical", "Unverified"}
 DS = {"OSM_Geometry", "Schematic_Reported", "Schematic_Connector", "Approximate"}

@@ -8,7 +8,7 @@ Scope reminder: the atlas does **not** map street-level 11 kV or 400/230 V poles
 |---|---|---|---|
 | Distribution voltages | Operational | The ECoS Sabah Distribution Code defines the Distribution System as below 66 kV: 33 kV, 11 kV, 230 V and 400 V (S20 s1.2.2, printed p.12). SE-RAMP likewise says "Distribution (33kV & 11kV)" (S01). 66 kV is transmission (doc 03) | C13, C30 |
 | Main distribution substation | Operational | PPU = Pencawang Pembahagian Utama; SE-RAMP plans "new PPUs and injection points ... to cater for load growth" | C14, C15 |
-| 33 kV rural feeders | Operational | Palm-oil mills and plantations sit 30-90 km from the grid; a 33 kV line is typically used to connect them (S01 "Remote Locality and Limitation of Distribution Grid") | C28 area |
+| 33 kV rural feeders | Operational | A 33 kV line is typically used to connect bioenergy power stations to a substation, but 33 kV supply is limited to about a 30 km radius because of voltage drop. Palm-oil mills and plantations are typically 30-90 km from the grid, and those beyond 30 km would need a 132 kV line (S01 "Remote Locality and Limitation of Distribution Grid") | C38 |
 | 11 kV reliability programme | Under way (SE-RAMP programme, 2023) | Replace bare overhead conductor (AAC) with aerial bundled cable (ABC) where interruptions occur; ring systems in urban/suburban areas; faster fault detection | S01 "Strategic Theme 2" |
 | Voltage support | Planned/under way (2023) | STATCOM at transmission level and VAR compensators at distribution level | S01 "Strategic Theme 3" |
 | Losses | Operational | SESB splits losses into non-technical (pilferage, meter tampering, billing) and technical; remote meter reading and smart meters for selected customers | S01 "Winning the War on T&D Losses" |
@@ -34,4 +34,4 @@ SAIDI = System Average Interruption Duration Index: total minutes of supply inte
 
 ## Engineering reasoning for the explainer (standard physics, not Sabah-specific; Unverified for SESB practice)
 
-Power loss in a line is I-squared-R. For the same power, higher voltage means lower current, so transmission uses 275/132 kV and distribution steps down in stages: 132 kV to 33 kV to 11 kV to 400/230 V. Long rural 33 kV feeders (30-90 km to mills, S01) have more voltage drop and exposure to faults, which is part of why Sabah's SAIDI is high.
+Power loss in a line is I-squared-R. For the same power, higher voltage means lower current, so transmission uses 275/132 kV and distribution steps down in stages: 132 kV to 33 kV to 11 kV to 400/230 V. Voltage drop grows with line length, which is why S01 puts the 33 kV supply limit at about 30 km from a substation (C38).

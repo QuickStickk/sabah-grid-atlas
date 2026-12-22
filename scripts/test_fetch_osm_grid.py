@@ -673,7 +673,7 @@ class ExceptionEndToEnd(unittest.TestCase):
 
     def test_accepted_exception_in_final_report_and_output(self):
         out, err = self.run_main(["--accepted-absent-boundary-ways", "901,902"], self.entry())
-        rep = json.loads((self.dir / "report.json").read_text())
+        rep = json.loads((self.dir / "report.json").read_text(encoding="utf-8"))
         st = rep["coverage_statuses"]
         self.assertEqual(st, {"boundary_coverage_status": "COMPLETE_WITH_ACCEPTED_EXCEPTION",
                               "extraction_coverage_status": "COMPLETE_WITHIN_SOURCE_COVERAGE",
@@ -700,7 +700,7 @@ class ExceptionEndToEnd(unittest.TestCase):
         self.assertTrue(any("outside the Geofabrik extract coverage cannot be assessed" in x for x in rep["coverage_limits"]))
         self.assertIn("outside the Geofabrik extract coverage cannot be assessed", out)      # warning preserved
         self.assertIn("ACCEPTED BOUNDARY EXCEPTION", err)
-        self.assertEqual(json.loads((self.dir / "out.geojson").read_text())["metadata"]["boundary_coverage_status"],
+        self.assertEqual(json.loads((self.dir / "out.geojson").read_text(encoding="utf-8"))["metadata"]["boundary_coverage_status"],
                          "COMPLETE_WITH_ACCEPTED_EXCEPTION")
 
     def test_aborts_without_opt_in(self):
