@@ -29,7 +29,7 @@ The full rules are in [`docs/06-overlay-inclusion-policy.md`](docs/06-overlay-in
 
 - **Not official.** It is not SESB engineering or survey GIS. Do not use it for planning, design, safety or work near live equipment.
 - **Not live.** It is a snapshot. There is no live dashboard and no outage data, and it does not update itself.
-- **OSM completeness is unknown.** The Geofabrik extract is dated 19 December 2026, its integrity is unverified, and a feature that is missing may simply be unmapped.
+- **OSM completeness is unknown.** The Geofabrik extract is dated 19 December 2026. Its MD5 matched the one Geofabrik publishes (checked 22 December 2026), which confirms the file, not what is mapped in it, and a feature that is missing may simply be unmapped.
 - **Mapped is not verified.** A feature on the map is not proof that it exists, is energised or belongs to SESB. 66 kV features are OSM tags only.
 - **No Lahad Datu BESS point.** The BESS is documented, but no defensible location was found, so it is not drawn.
 - **No SSML route.** Only project information is shown. No alignment, connector or Upper Padas marker is drawn, because none could be located defensibly.

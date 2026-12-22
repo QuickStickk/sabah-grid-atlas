@@ -1,13 +1,15 @@
 {
  "metadata": {
-  "fetched_or_processed_utc": "20261220T160014Z",
+  "fetched_or_processed_utc": "20261222T140900Z",
   "source": "Geofabrik Malaysia-Singapore-Brunei extract (OSM PBF)",
   "pbf_file": "malaysia-singapore-brunei-261219.osm.pbf",
   "pbf_bytes": 255287662,
   "pbf_sha256": "b3e1ac357f244b9e90b59fbb63886bd958233bd6b747b3ae3d6a45bcffbcb753",
   "pbf_integrity": {
-   "integrity": "UNVERIFIED_NO_DOWNLOAD_RECORD",
-   "note": "file was not fetched by this script; no published checksum was compared"
+   "integrity": "MD5_VERIFIED",
+   "md5_published": "2e08b42f896dfb017ffffa481531e94f",
+   "last_modified": "Sun, 20 Dec 2026 00:01:06 GMT",
+   "downloaded_utc": "2026-12-22T14:09:33Z"
   },
   "pbf_header": {
    "osmosis_replication_timestamp": "2026-12-19T21:20:56Z",
@@ -16,6 +18,7 @@
   },
   "location_index": "flex_mem",
   "osm_extract_timestamp": "2026-12-19T21:20:56Z",
+  "expected_sha256": "b3e1ac357f244b9e90b59fbb63886bd958233bd6b747b3ae3d6a45bcffbcb753",
   "license": "ODbL 1.0",
   "attribution": "(c) OpenStreetMap contributors",
   "regions": {
@@ -34,7 +37,7 @@
   },
   "boundary_coverage_status": "COMPLETE_WITH_ACCEPTED_EXCEPTION",
   "extraction_coverage_status": "COMPLETE_WITHIN_SOURCE_COVERAGE",
-  "pbf_integrity_status": "UNVERIFIED",
+  "pbf_integrity_status": "MD5_VERIFIED",
   "osm_mapping_completeness": "UNKNOWN",
   "coverage_limits": [
    "Infrastructure outside the Geofabrik extract coverage cannot be assessed.",
@@ -53,13 +56,14 @@
    }
   ],
   "performance": {
-   "peak_rss_mb": 642,
+   "peak_rss_mb": 892,
    "timings_s": {
+    "download_s": 33.9,
     "sha256_s": 0.2,
-    "read_pbf_s": 49.4,
+    "read_pbf_s": 101.2,
     "boundaries_s": 0.1,
-    "filter_clip_s": 0.3,
-    "total_s": 52.1
+    "filter_clip_s": 0.6,
+    "total_s": 137.3
    },
    "location_index": "flex_mem"
   },
@@ -209,7 +213,7 @@
  "coverage_statuses": {
   "boundary_coverage_status": "COMPLETE_WITH_ACCEPTED_EXCEPTION",
   "extraction_coverage_status": "COMPLETE_WITHIN_SOURCE_COVERAGE",
-  "pbf_integrity_status": "UNVERIFIED",
+  "pbf_integrity_status": "MD5_VERIFIED",
   "osm_mapping_completeness": "UNKNOWN"
  },
  "coverage_limits": [

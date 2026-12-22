@@ -1,7 +1,7 @@
 # Sabah boundary gap: ways 1120240919 and 1120240920
 
 Investigated 2026-12-20. Status of the dataset: `boundary_coverage_status` = **COMPLETE_WITH_ACCEPTED_EXCEPTION**
-(snapshot-specific; see "Outcome"). This is not a claim of overall completeness: `pbf_integrity_status` is UNVERIFIED and
+(snapshot-specific; see "Outcome"). This is not a claim of overall completeness: `pbf_integrity_status` is MD5_VERIFIED (matched Geofabrik's published MD5 on 2026-12-22; UNVERIFIED when investigated) and
 `osm_mapping_completeness` is UNKNOWN.
 
 ## What was missing
@@ -53,6 +53,6 @@ The INCOMPLETE flag was replaced by a named, snapshot-specific exception, not re
 - `data/extraction_report.json` records the exception, versions, source URLs, finding, area, distance, buffer result and the
   290-feature comparison. The four completeness fields stay separate: `boundary_coverage_status`
   = COMPLETE_WITH_ACCEPTED_EXCEPTION, `extraction_coverage_status` = COMPLETE_WITHIN_SOURCE_COVERAGE,
-  `pbf_integrity_status` = UNVERIFIED, `osm_mapping_completeness` = UNKNOWN.
+  `pbf_integrity_status` = UNVERIFIED (MD5_VERIFIED from 2026-12-22), `osm_mapping_completeness` = UNKNOWN.
 - The ring is described only as a separate offshore outer ring in the OSM administrative relation. Nothing here asserts
   legal Sabah territory, and infrastructure outside the Geofabrik extract coverage still cannot be assessed.
