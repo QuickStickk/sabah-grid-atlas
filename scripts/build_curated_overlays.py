@@ -2,7 +2,7 @@
 """Build data/curated_overlays.json from the approved policy (docs/06-overlay-inclusion-policy.md).
 
 Reads data/osm_sabah_grid.geojson (properties only; geometry is never copied) and
-docs/feature_ledger.md (for the S01 evidence text of the ten SE-RAMP plant matches).
+data/evidence_registry.json (per-plant evidence and the one operational exception).
 Run:  python3 -I scripts/build_curated_overlays.py
 """
 import json
@@ -12,31 +12,17 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 GEOJSON = ROOT / "data" / "osm_sabah_grid.geojson"
-LEDGER = ROOT / "docs" / "feature_ledger.md"
+REGISTRY = ROOT / "data" / "evidence_registry.json"
 OUT = ROOT / "data" / "curated_overlays.json"
 
 GEOM_AS_OF = "2026-12-19"  # Geofabrik PBF snapshot date (S18)
 S01_URL = ("https://ecos.gov.my/sites/default/files/uploads/downloads/2023-09/"
            "SABAH%20ENERGY%20ROADMAP%20AND%20MASTER%20PLAN%202040%20%28SE-RAMP%202040%29.pdf")
-S29_URL = ("https://www.sarawakenergy.com/media-info/media-releases/2026/"
-           "energisation-of-sarawak-sabah-interconnection-strengthens-regional-grid-network-2")
 S25_URL = "https://www.sabahbarunews.com/segerakan-projek-southern-link-fasa-1b-bernilai-rm1-4-bilion-armizan"
 S06_URL = ("https://www.theborneopost.com/2026/06/28/ssml-strengthening-energy-security-"
            "building-more-resilient-grid-for-sabah/")
 
-# Ten plants listed as existing in SE-RAMP 2040 (2021/22). Name-level matches (C28).
-SE_RAMP_PLANTS = {
-    "way/320403769", "way/399307648", "way/562298161", "way/562298162", "way/562662602",
-    "way/947011953", "way/1088825442", "way/1139085568", "way/1139085569", "relation/15446327",
-}
-UNMATCHED_GAS = {"way/399307612", "way/399307649"}  # Rugading, Teluk Salut
-SMALL_SOLAR_NAMED = {  # 9 hybrid-island + 3 named solar + 2 Labuan LSS
-    "way/842051834", "way/1326260557", "way/1326268616", "way/1326271432", "way/1326272940",
-    "way/1326462019", "way/1326466231", "way/1326469323", "relation/18183964",
-    "way/1329695413", "way/1329695416", "way/1329700912", "way/1329700917", "way/1329700921",
-}
 TAG_CONFLICT = {"way/562731234", "way/1289261852"}
-TIE = "way/1573388797"
 
 LAYERS = {
     "plants_se_ramp_listed": ("Plants listed in SE-RAMP 2040 (2021/22)", True,
@@ -71,21 +57,6 @@ LAYERS = {
 
 def load_features():
     return [f["properties"] for f in json.loads(GEOJSON.read_text(encoding="utf-8"))["features"]]
-
-
-def ledger_plant_evidence():
-    out = {}
-    in_plants = False
-    for line in LEDGER.read_text(encoding="utf-8").splitlines():
-        if line.startswith("## Plants"):
-            in_plants = True
-            continue
-        if line.startswith("## ") and in_plants:
-            break
-        if in_plants and line.startswith("| ") and "OSM ref" not in line and "---" not in line:
-            cells = [c.strip() for c in line.strip().strip("|").split("|")]
-            out[cells[0]] = (cells[5] if len(cells) > 5 else "", cells[6] if len(cells) > 6 else "")
-    return out
 
 
 def osm_url(ref):
@@ -126,28 +97,31 @@ def base(p, layer, rtype, name, default):
     }
 
 
-def classify(p, ev):
+def classify(p, reg):
     """Return (record|None, bucket) for one OSM feature, per docs/06-overlay-inclusion-policy.md."""
     ref, power, kv, area = p["osm_ref"], p["power"], p.get("voltage_max_kv"), p["area_location"]
     nm = p.get("name")
+    exception = reg["operational_exception"]
     if power == "plant":
-        if ref in SE_RAMP_PLANTS:
+        plant = reg["plants"].get(ref, {})
+        group = plant.get("curated_group")
+        if group == "se_ramp_listed":
             r = base(p, "plants_se_ramp_listed", "power_plant", nm, True)
-            evidence, disc = ev.get(ref, ("", ""))
+            evidence, disc = plant["evidence"], plant["note"]
             r.update(status_basis=("SE-RAMP 2040 (S01) listed this plant as existing in 2021/22. Current "
                                    "status not verified. Evidence: " + evidence),
-                     status_as_of="2021/2022", evidence_confidence="Medium", source_ids=["S01", "S18"],
+                     status=plant["status"], status_as_of=plant["status_as_of"], evidence_confidence="Medium", source_ids=["S01", "S18"],
                      source_url=S01_URL,
                      note=("Name-level match to S01 (C28). " + (("OSM vs S01: " + disc) if disc else "")).strip())
             return r, "default"
-        if ref in UNMATCHED_GAS:
+        if group == "unmatched_gas":
             r = base(p, "plants_unmatched_gas", "power_plant", nm, False)
             r.update(status_basis="OSM tag only (S18). S01 lists IPPs RPI/RPII (190 MW each) without site "
                                   "names; no site match is claimed (G04).",
                      source_ids=["S18", "S01"],
                      note="OSM-mapped gas plant, unmatched. Not matched to Ranhill Powertron I/II.")
             return r, "conditional"
-        if ref in SMALL_SOLAR_NAMED:
+        if group == "small_solar":
             r = base(p, "plants_small_solar_unverified", "power_plant", nm, False)
             r["note"] = "An OSM contributor mapped a solar site here. Existence, capacity and grid connection unverified (G03)."
             return r, "conditional"
@@ -181,17 +155,9 @@ def classify(p, ev):
         return None, "exclude"
     # lines and cables
     rtype = "power_cable" if power == "cable" else "transmission_line"
-    if ref == TIE:
+    if ref == exception["osm_ref"]:
         r = base(p, "interconnection_sabah_sarawak", rtype, nm, True)
-        r.update(status="Operational",
-                 status_basis=("Sarawak Energy release (S29, full text read by the owner): power exchange "
-                               "began 13 Dec 2025; up to 50 MW at publication (24 Jan 2026); flow Sarawak to "
-                               "Sabah. OSM way is named 'Lawas-Mengalong'. Current transfer limit not known."),
-                 status_as_of="2026-01-24", evidence_confidence="Medium", source_ids=["S29", "S18"],
-                 source_url=S29_URL,
-                 note=("Line length is not stated here: SE-RAMP design 31 km vs 34 km in the Sarawak "
-                       "minister's speech (S36) is unresolved; 326 km / 881 towers is the whole regional "
-                       "grid expansion; only part of this OSM way lies in Sabah."))
+        r.update({k: v for k, v in exception.items() if k != "osm_ref"})
         return r, "default"
     if kv == 33.0:
         return None, "exclude"
@@ -294,10 +260,10 @@ def supplemental():
 
 def main():
     feats = load_features()
-    ev = ledger_plant_evidence()
+    reg = json.loads(REGISTRY.read_text(encoding="utf-8"))
     recs, buckets = [], {"default": 0, "conditional": 0, "exclude": 0}
     for p in feats:
-        r, b = classify(p, ev)
+        r, b = classify(p, reg)
         buckets[b] += 1
         if r:
             recs.append(r)
@@ -320,7 +286,7 @@ def main():
         "layers": {k: {"label": v[0], "default_visible": v[1], "description": v[2]} for k, v in LAYERS.items()},
         "records": recs,
     }
-    OUT.write_text(json.dumps(doc, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+    OUT.write_text(json.dumps(doc, indent=1, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
     print("buckets", buckets, "records", len(recs))
 
 

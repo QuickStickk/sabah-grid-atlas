@@ -1,0 +1,4 @@
+# Generated files are compared byte for byte; keep LF on every platform.
+data/*.json text eol=lf
+data/*.geojson text eol=lf
+docs/feature_ledger.md text eol=lf
