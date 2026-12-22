@@ -9,6 +9,7 @@ import copy
 import hashlib
 import io
 import json
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -461,9 +462,17 @@ class PbfPath(unittest.TestCase):
             els, _, _, gaps = f.read_pbf(self.path, idx)
             self.assertEqual(gaps["power_ways_skipped_missing_nodes"], 0)
             self.assertTrue(any(e["id"] == 6 for e in els))
+        # pyosmium keeps a file-backed index open for the life of the process (Windows then cannot
+        # delete it), so the disk-backed case runs in a child process.
         idxfile = Path(self.tmp.name) / "nodes.idx"
-        els, _, _, _ = f.read_pbf(self.path, f"sparse_file_array,{idxfile}")
-        self.assertTrue(any(e["id"] == 6 for e in els))
+        code = ("import sys; sys.path.insert(0, sys.argv[1]); import fetch_osm_grid as f; "
+                "els = f.read_pbf(sys.argv[2], 'sparse_file_array,' + sys.argv[3])[0]; "
+                "sys.exit(0 if any(e['id'] == 6 for e in els) else 1)")
+        done = subprocess.run([sys.executable, "-I", "-c", code, str(Path(f.__file__).parent),
+                               str(self.path), str(idxfile)], capture_output=True, text=True)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertTrue(idxfile.exists())
+        idxfile.unlink()                      # must not be locked once the child has exited
 
     def test_peak_memory_probe(self):
         self.assertGreater(f.peak_rss_mb(), 1.0)
@@ -521,7 +530,7 @@ class PbfGaps(unittest.TestCase):
     def test_main_aborts_on_incomplete_boundary(self):
         argv = ["fetch_osm_grid.py", "--pbf", str(self.path), "--report", str(Path(self.tmp.name) / "r.json")]
         err, out = io.StringIO(), io.StringIO()
-        with mock.patch.object(sys, "argv", argv), contextlib.redirect_stderr(err), \
+        with mock.patch.object(sys, "argv", argv), mock.patch.object(f, "OUT", Path(self.tmp.name) / "o.geojson"), contextlib.redirect_stderr(err), \
                 contextlib.redirect_stdout(out), self.assertRaises(SystemExit) as cm:
             f.main()
         self.assertIn("ABORT", str(cm.exception))
@@ -800,6 +809,14 @@ class Download(unittest.TestCase):
                            self.opener(resp=FakeResp(self.DATA, content_length="999999")))
         self.assertEqual(self.leftovers(), [])
 
+    def test_expected_sha256_mismatch_never_replaces_existing_file(self):
+        self.dest.parent.mkdir(parents=True)
+        self.dest.write_bytes(b"pinned snapshot")
+        with self.assertRaises(f.DownloadError):
+            f.download_pbf(self.dest, "http://h/x.osm.pbf", self.opener(), expected_sha256="0" * 64)
+        self.assertEqual(self.dest.read_bytes(), b"pinned snapshot")
+        self.assertEqual(self.leftovers(), ["x.osm.pbf"])
+
     def test_missing_checksum_sidecar_is_loud_and_marked_unverified(self):
         err = io.StringIO()
         with contextlib.redirect_stderr(err):
@@ -810,6 +827,109 @@ class Download(unittest.TestCase):
         self.assertEqual(meta["sha256"], hashlib.sha256(self.DATA).hexdigest())   # still recorded
         self.assertEqual(f.load_integrity(self.dest)["integrity"], "UNVERIFIED_NO_CHECKSUM")
         self.assertEqual(self.leftovers(), ["x.osm.pbf", "x.osm.pbf.meta.json"])
+
+
+class PeakMemory(unittest.TestCase):
+    """Memory reporting is diagnostic only: it must never stop an extraction."""
+
+    def test_linux_value_is_kilobytes_converted_to_mb(self):
+        fake = mock.Mock(RUSAGE_SELF=0)
+        fake.getrusage.return_value = mock.Mock(ru_maxrss=2048)
+        with mock.patch.object(f.sys, "platform", "linux"), mock.patch.dict(sys.modules, {"resource": fake}):
+            self.assertEqual(f.peak_rss_mb(), 2.0)
+
+    def test_unavailable_probe_returns_none(self):
+        with mock.patch.object(f.sys, "platform", "linux"), mock.patch.dict(sys.modules, {"resource": None}):
+            self.assertIsNone(f.peak_rss_mb())
+
+    @unittest.skipUnless(sys.platform == "win32", "Windows only")
+    def test_windows_peak_tracks_allocations(self):
+        before = f.peak_rss_mb()
+        block = b"x" * (int(before + 64) * 1024 * 1024)
+        self.assertGreater(f.peak_rss_mb(), before + 32)
+        del block
+
+
+class SnapshotSafety(unittest.TestCase):
+    """The committed dataset is only replaced from a different PBF on explicit request."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.dir = Path(self.tmp.name)
+        self.path, self.out, self.report = self.dir / "s.osm.pbf", self.dir / "out.geojson", self.dir / "r.json"
+
+        def build(node, way, rel, sq):
+            for wid, ring in ((1, sq(116, 5, 117, 6)), (3, sq(115.1, 5.2, 115.3, 5.4)), (7, sq(117, 4, 119, 6.5))):
+                way(wid, ring)
+            way(6, [node(116.6, 5.8), node(117.3, 5.8)], {"power": "line", "voltage": "275000"})
+            for rid, wid, name, iso in ((10, 1, "Sabah", "MY-12"), (11, 3, "Labuan", "MY-15"),
+                                        (13, 7, "Sarawak", "MY-13")):
+                rel(rid, [("w", wid, "outer")], {**BOUNDARY, "name": name, "ISO3166-2": iso})
+        write_pbf(self.path, build)
+        self.sha = f.sha256(self.path)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def run_main(self, *extra):
+        argv = ["fetch_osm_grid.py", "--pbf", str(self.path), "--report", str(self.report), *extra]
+        with mock.patch.object(sys, "argv", argv), mock.patch.object(f, "OUT", self.out), \
+                contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+            f.main()
+
+    def existing(self, sha):
+        text = json.dumps({"type": "FeatureCollection", "metadata": {"pbf_sha256": sha}, "features": []})
+        self.out.write_text(text, encoding="utf-8")
+        return text
+
+    def test_expected_checksum_match_is_accepted_but_stays_unverified(self):
+        self.run_main("--expected-sha256", self.sha.upper())
+        meta = json.loads(self.out.read_text(encoding="utf-8"))["metadata"]
+        self.assertEqual(meta["expected_sha256"], self.sha)
+        self.assertEqual(meta["pbf_integrity_status"], "UNVERIFIED")
+
+    def test_expected_checksum_mismatch_writes_nothing(self):
+        with self.assertRaises(SystemExit) as cm:
+            self.run_main("--expected-sha256", "0" * 64)
+        self.assertIn("SHA-256", str(cm.exception))
+        self.assertFalse(self.out.exists() or self.report.exists())
+
+    def test_different_snapshot_is_refused(self):
+        before = self.existing("0" * 64)
+        with self.assertRaises(SystemExit) as cm:
+            self.run_main()
+        self.assertIn("--replace-snapshot", str(cm.exception))
+        self.assertEqual(self.out.read_text(encoding="utf-8"), before)
+        self.assertFalse(self.report.exists())
+
+    def test_different_snapshot_replaced_only_on_request(self):
+        self.existing("0" * 64)
+        self.run_main("--replace-snapshot")
+        self.assertEqual(json.loads(self.out.read_text(encoding="utf-8"))["metadata"]["pbf_sha256"], self.sha)
+
+    def test_same_snapshot_regenerates(self):
+        self.existing(self.sha)
+        self.run_main()
+        self.assertTrue(self.report.exists())
+
+    def test_probe_failure_does_not_stop_extraction(self):
+        with mock.patch.object(f, "peak_rss_mb", lambda: None):
+            self.run_main()
+        self.assertIsNone(json.loads(self.report.read_text(encoding="utf-8"))
+                          ["metadata"]["performance"]["peak_rss_mb"])
+
+    def test_download_url_can_name_a_dated_file(self):
+        url = "https://example.invalid/x-261219.osm.pbf"
+        with mock.patch.object(f, "download_pbf", side_effect=f.DownloadError("stop")) as dl:
+            with self.assertRaises(f.DownloadError):
+                self.run_main("--download", "--pbf-url", url, "--expected-sha256", self.sha)
+        self.assertEqual(dl.call_args.args[1], url)
+        self.assertEqual(dl.call_args.kwargs["expected_sha256"], self.sha)
+
+    def test_stale_download_record_does_not_verify_another_file(self):
+        side = self.path.with_name(self.path.name + ".meta.json")
+        side.write_text(json.dumps({"integrity": "MD5_VERIFIED", "sha256": "0" * 64}), encoding="utf-8")
+        self.assertEqual(f.load_integrity(self.path, self.sha)["integrity"], "UNVERIFIED_RECORD_MISMATCH")
 
 
 if __name__ == "__main__":

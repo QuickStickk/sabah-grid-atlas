@@ -875,11 +875,12 @@ class DownloadError(RuntimeError):
     pass
 
 
-def download_pbf(dest, url=PBF_URL, opener=urllib.request.urlopen, chunk=1 << 20):
+def download_pbf(dest, url=PBF_URL, opener=urllib.request.urlopen, chunk=1 << 20, expected_sha256=None):
     """Download to dest.part, verify, then promote atomically.
       - interrupted/failed transfer or truncated size: .part deleted, dest untouched
       - published .md5 sidecar present: must match, else .part deleted + DownloadError
       - sidecar unavailable: loud warning; file is promoted but marked UNVERIFIED
+      - expected_sha256 given and different: .part deleted + DownloadError, dest untouched
     Writes dest.meta.json with sha256, md5, size, Last-Modified and verification status."""
     dest.parent.mkdir(parents=True, exist_ok=True)
     part = dest.with_name(dest.name + ".part")
@@ -900,6 +901,8 @@ def download_pbf(dest, url=PBF_URL, opener=urllib.request.urlopen, chunk=1 << 20
                 size += len(buf)
         if meta["content_length"] and int(meta["content_length"]) != size:
             raise DownloadError(f"truncated download: got {size} of {meta['content_length']} bytes")
+        if expected_sha256 and sha.hexdigest() != expected_sha256:
+            raise DownloadError(f"SHA-256 mismatch: computed {sha.hexdigest()} expected {expected_sha256}")
         expected = None
         try:
             with opener(urllib.request.Request(url + ".md5", headers={"User-Agent": USER_AGENT}), timeout=60) as r2:
@@ -1019,16 +1022,56 @@ def report_text(rep, area_info):
     return "\n".join(L)
 
 
+def _windows_peak_working_set_mb():
+    import ctypes
+    from ctypes import wintypes
+
+    class Counters(ctypes.Structure):        # PROCESS_MEMORY_COUNTERS
+        _fields_ = [("cb", wintypes.DWORD), ("PageFaultCount", wintypes.DWORD)] + [
+            (n, ctypes.c_size_t) for n in (
+                "PeakWorkingSetSize", "WorkingSetSize", "QuotaPeakPagedPoolUsage", "QuotaPagedPoolUsage",
+                "QuotaPeakNonPagedPoolUsage", "QuotaNonPagedPoolUsage", "PagefileUsage", "PeakPagefileUsage")]
+
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel32.GetCurrentProcess.restype = wintypes.HANDLE
+    kernel32.K32GetProcessMemoryInfo.argtypes = [wintypes.HANDLE, ctypes.POINTER(Counters), wintypes.DWORD]
+    c = Counters(cb=ctypes.sizeof(Counters))
+    if not kernel32.K32GetProcessMemoryInfo(kernel32.GetCurrentProcess(), ctypes.byref(c), c.cb):
+        raise ctypes.WinError(ctypes.get_last_error())
+    return c.PeakWorkingSetSize / (1024.0 * 1024.0)
+
+
 def peak_rss_mb():
-    import resource
-    return resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024.0   # KB on Linux
+    """Peak resident memory in MB, or None if it cannot be read (diagnostic only)."""
+    try:
+        if sys.platform == "win32":
+            return _windows_peak_working_set_mb()
+        import resource
+        return resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024.0   # KB on Linux
+    except Exception:  # noqa: BLE001
+        return None
 
 
-def load_integrity(pbf):
+def check_snapshot(out, pbf_sha256, replace):
+    """Refuse to overwrite a dataset built from a different PBF unless explicitly asked."""
+    if replace or not out.exists():
+        return
+    recorded = json.loads(out.read_text(encoding="utf-8")).get("metadata", {}).get("pbf_sha256")
+    if recorded and recorded == pbf_sha256:
+        return
+    raise SystemExit(f"ABORT: {shown(out)} was built from PBF SHA-256 {recorded or '(not recorded)'}; this input is "
+                     f"{pbf_sha256 or '(no PBF)'}. Nothing was written. Use --replace-snapshot only if you mean to "
+                     "move to a new snapshot.")
+
+
+def load_integrity(pbf, pbf_sha256=None):
     """Integrity record for the PBF: sidecar written by download_pbf, else 'unknown'."""
     side = pbf.with_name(pbf.name + ".meta.json")
     if side.exists():
         m = json.loads(side.read_text(encoding="utf-8"))
+        if pbf_sha256 and m.get("sha256") != pbf_sha256:
+            return {"integrity": "UNVERIFIED_RECORD_MISMATCH",
+                    "note": "download record describes a different file; no published checksum applies"}
         return {"integrity": m.get("integrity", "UNKNOWN"), "md5_published": m.get("md5_published"),
                 "last_modified": m.get("last_modified"), "downloaded_utc": m.get("downloaded_utc")}
     return {"integrity": "UNVERIFIED_NO_DOWNLOAD_RECORD",
@@ -1054,6 +1097,13 @@ def main():
     ap.add_argument("--source", choices=["pbf", "overpass"], default="pbf")
     ap.add_argument("--pbf", type=Path, default=DEFAULT_PBF)
     ap.add_argument("--download", action="store_true", help="fetch the Geofabrik PBF first")
+    ap.add_argument("--pbf-url", default=PBF_URL,
+                    help="URL used by --download. The default '-latest' file changes daily; to rebuild a "
+                         "snapshot name its dated file, e.g. .../malaysia-singapore-brunei-261219.osm.pbf")
+    ap.add_argument("--expected-sha256", default="", type=str.lower,
+                    help="abort unless the PBF has this SHA-256 (does not by itself mark integrity verified)")
+    ap.add_argument("--replace-snapshot", action="store_true",
+                    help="allow overwriting a dataset that was built from a different PBF")
     ap.add_argument("--location-index", default="flex_mem",
                     help="pyosmium node-location cache: flex_mem (RAM, default) or e.g. "
                          "'sparse_file_array,data/raw/nodes.idx' / 'dense_file_array,PATH' (disk)")
@@ -1076,26 +1126,33 @@ def main():
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     provenance, timings, gaps = {"fetched_or_processed_utc": stamp}, {}, None
 
+    if args.expected_sha256 and args.source != "pbf":
+        raise SystemExit("--expected-sha256 applies to --source pbf only")
     if args.source == "pbf":
         if args.download:
-            print(f"downloading {PBF_URL} ...")
+            print(f"downloading {args.pbf_url} ...")
             tt = _t.perf_counter()
-            dl = download_pbf(args.pbf)
+            dl = download_pbf(args.pbf, args.pbf_url, expected_sha256=args.expected_sha256 or None)
             timings["download_s"] = round(_t.perf_counter() - tt, 1)
             print(f"downloaded {dl['bytes']/1e6:.0f} MB, integrity={dl['integrity']}")
         if not args.pbf.exists():
             raise SystemExit(f"{args.pbf} not found; run with --download (needs download.geofabrik.de)")
-        integ = load_integrity(args.pbf)
-        print(f"reading {args.pbf.name} ({args.pbf.stat().st_size/1e6:.0f} MB), "
-              f"location index = {args.location_index} ...")
-        hdr = pbf_header_info(args.pbf)
         tt = _t.perf_counter()
         sha = sha256(args.pbf)
         timings["sha256_s"] = round(_t.perf_counter() - tt, 1)
+        if args.expected_sha256 and sha != args.expected_sha256:
+            raise SystemExit(f"ABORT: PBF SHA-256 is {sha}, expected {args.expected_sha256}. Nothing was written.")
+        check_snapshot(OUT, sha, args.replace_snapshot)
+        integ = load_integrity(args.pbf, sha)
+        print(f"reading {args.pbf.name} ({args.pbf.stat().st_size/1e6:.0f} MB), "
+              f"location index = {args.location_index} ...")
+        hdr = pbf_header_info(args.pbf)
         provenance.update(source="Geofabrik Malaysia-Singapore-Brunei extract (OSM PBF)",
                           pbf_file=args.pbf.name, pbf_bytes=args.pbf.stat().st_size, pbf_sha256=sha,
                           pbf_integrity=integ, pbf_header=hdr, location_index=args.location_index,
                           osm_extract_timestamp=hdr["osmosis_replication_timestamp"])
+        if args.expected_sha256:
+            provenance["expected_sha256"] = args.expected_sha256
         if not integ["integrity"].startswith("MD5_VERIFIED"):
             print(banner(["PBF INTEGRITY NOT CONFIRMED: " + integ["integrity"],
                           "No published MD5 was matched. Results below are UNVERIFIED input."]), file=sys.stderr)
@@ -1121,6 +1178,7 @@ def main():
                    + "; ".join(r["reasons"]) for r in open_study] + decision["errors"]
                 + ["Use a complete extract, investigate afresh, or --allow-incomplete-boundary (NOT recommended)."]))
     else:
+        check_snapshot(OUT, None, args.replace_snapshot)
         picks, boundary_els, core, buf = overpass_raws(args.endpoint)
         raws, core_label = {"core": core, "buffer": buf}, "core_query"
         ts = (core.get("osm3s") or {}).get("timestamp_osm_base")
@@ -1156,7 +1214,8 @@ def main():
                                                 "pbf_integrity_status")}
         statuses["osm_mapping_completeness"] = "UNKNOWN"
     timings["total_s"] = round(_t.perf_counter() - t0, 1)
-    perf = {"peak_rss_mb": round(peak_rss_mb()), "timings_s": timings, "location_index": args.location_index}
+    peak = peak_rss_mb()
+    perf = {"peak_rss_mb": None if peak is None else round(peak), "timings_s": timings, "location_index": args.location_index}
 
     meta = {**provenance, "license": "ODbL 1.0", "attribution": "(c) OpenStreetMap contributors",
             "regions": {k: {"relation_id": i["relation_id"], "matched_by": i["matched_by"]}
@@ -1179,7 +1238,7 @@ def main():
                       "Lengths are mapped way-km, not circuit-km.",
                       "found_via is provenance only; area_location is the geographic label."]}
     fc = {"type": "FeatureCollection", "metadata": meta, "features": features}
-    OUT.write_text(json.dumps(fc, separators=(",", ":")), encoding="utf-8")
+    OUT.write_text(json.dumps(fc, separators=(",", ":")), encoding="utf-8", newline="\n")
     size_mb = OUT.stat().st_size / 1e6
 
     kinds = Counter(f["properties"]["kind"] for f in features)
@@ -1196,7 +1255,7 @@ def main():
              "rejected_boundary_exceptions": decision["rejected"],
              "boundary_exception_errors": decision["errors"],
              "completeness": completeness, "boundaries": infos}
-    args.report.write_text(json.dumps(audit, indent=1, default=str), encoding="utf-8")
+    args.report.write_text(json.dumps(audit, indent=1, default=str), encoding="utf-8", newline="\n")
 
     print(f"\nOSM extract timestamp: {provenance.get('osm_extract_timestamp') or 'NOT AVAILABLE in file header'}")
     print(report_text(rep, infos))
@@ -1221,7 +1280,7 @@ def main():
         print(f"   - {r}")
     if statuses["extraction_coverage_status"] == "INCOMPLETE":
         print(banner(["EXTRACTION INCOMPLETE - do not present this dataset as complete"]), file=sys.stderr)
-    print(f"\nperformance: peak RSS {perf['peak_rss_mb']} MB; timings {timings}")
+    print(f"\nperformance: peak RSS {'not available' if peak is None else str(perf['peak_rss_mb']) + ' MB'}; timings {timings}")
     print(f"\nfeatures written: {dict(kinds)} total={len(features)}")
     print(f"output: {shown(OUT)} = {size_mb:.2f} MB; audit report: {shown(args.report)}")
     if size_mb > 2:
