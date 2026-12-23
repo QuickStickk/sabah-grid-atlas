@@ -50,19 +50,19 @@ Enum: `Operational`, `Under_Construction`, `Planned`, `Proposed`, `Historical`, 
 - OSM-only lines and substations, including all 66 kV: `Unverified`.
 - The ten SE-RAMP plant matches: `Unverified`, `status_as_of` "2021/2022" (year-only evidence, no invented day or month). Not `Operational` (no current evidence) and not `Historical` (no evidence of closure).
 - **The one exception: Lawas-Mengalong tie** (`way/1573388797`, OSM name "Lawas-Mengalong"): `Operational`, because Sarawak Energy independently confirms operation (S29, release dated 24 Jan 2026: power exchange began 13 Dec 2025, up to 50 MW at publication). Evidence confidence stays **Medium** (the match rests on the OSM name and location). No other OSM feature without independent status evidence may be `Operational`.
-- SSML Phase 1A: `Under_Construction` (project/loan start reported Sept 2025; physical installation start unconfirmed). Phase 1B: `Planned` (funding pending as reported 30 Nov 2026).
+- SSML Phase 1A: `Under_Construction` (project/loan start reported Sept 2025; over 30% complete as reported 29 Nov 2026 by Bernama, physical installation start unconfirmed). Phase 1B: `Planned` (funding pending as reported 30 Nov 2026).
 - `status_as_of` is the date of the status evidence; `geometry_as_of` is the date of the geometry (OSM records: 2026-12-19). They are never merged.
 
 ## Record schema
 
-`id`, `name`, `type`, `layer`, `default_visible`, `status`, `status_basis`, `status_as_of`, `data_source` (`OSM_Geometry` | `Schematic_Reported` | `Schematic_Connector` | `Approximate`), `geometry_as_of`, `evidence_confidence`, `coordinate_accuracy_m` (nullable), `coordinate_note`, `source_ids`, `source_url`, plus `osm_ref` for OSM-derived records. Optional: `note`, `voltage_kv`, `area_location`, `osm_tags`, `geometry` (supplemental point only), `endpoints`, `geocoding`. OSM records never copy geometry; join to the GeoJSON by exact `osm_ref`. `Schematic_Connector` is reserved for straight illustrative SSML links, none of which exist at present.
+`id`, `name`, `type`, `layer`, `default_visible`, `status`, `status_basis`, `status_as_of`, `data_source` (`OSM_Geometry` | `Schematic_Reported` | `Schematic_Connector` | `Approximate`), `geometry_as_of`, `evidence_confidence`, `coordinate_accuracy_m` (nullable), `coordinate_note`, `source_ids`, `source_url`, plus `osm_ref` for OSM-derived records. Optional: `capacity` (S44 year, installed and dependable MW, source ID), `note`, `voltage_kv`, `area_location`, `osm_tags`, `geometry` (supplemental point only), `endpoints`, `geocoding`. OSM records never copy geometry; join to the GeoJSON by exact `osm_ref`. `Schematic_Connector` is reserved for straight illustrative SSML links, none of which exist at present.
 
 ## Inclusion rules by group
 
 **Plants (33): 10 default, 16 conditional, 7 inventory only**
 - Default: Tenom Pangi, Sepangar Bay, SPR, Kimanis, Kubota, Tawau, Sandakan, Patau-Patau, Serudong, Tadau LSS (S01, C28; name-level match, Medium). Shows "SE-RAMP listed a plant here in 2021/22". Does not imply current operation, a correct OSM capacity (five disagree with S01) or a surveyed polygon.
-- Conditional: Rugading and Teluk Salut (`plants_unmatched_gas`; **not** matched to Ranhill Powertron I/II, G04) and 14 named small solar/hybrid sites (`plants_small_solar_unverified`; existence, capacity and grid connection unverified, G03).
-- Inventory only: the "Ranhill Powertron I & II" relation, "Sabah Electricity Sdn. Bhd.", "Pencawang Elektrik SESB" and 4 unnamed solar polygons. (Small solar/hybrid total is 18 = 14 conditional + 4 inventory only.)
+- Conditional: Rugading (Powertron II) and Teluk Salut (Powertron I), historical name matches (S44–45, 2022/2023, Medium, current operation Unverified). The optional layer keeps its original ID `plants_unmatched_gas`. Another layer holds 14 named small solar/hybrid sites (`plants_small_solar_unverified`; existence, capacity and grid connection unverified, G03).
+- Inventory only: the "Ranhill Powertron I & II" relation grouping both ways (C40, no additional capacity), "Sabah Electricity Sdn. Bhd.", "Pencawang Elektrik SESB" and 4 unnamed solar polygons. (Small solar/hybrid total is 18 = 14 conditional + 4 inventory only.)
 
 **Substations (112): 35 default, 14 conditional, 63 inventory only**
 - Default: tagged 275 kV (5) or 132 kV (30), including 7 unnamed ("Unnamed OSM-mapped substation, role unverified"). Does not imply SESB ownership (S20 s1.2.2 allows distribution at 132 kV and below), a transmission role, or any ratio or capacity.
@@ -84,7 +84,7 @@ Enum: `Operational`, `Under_Construction`, `Planned`, `Proposed`, `Historical`, 
 - **Lahad Datu BESS: no map record.** 3 queries, 0 results, and it is not in OSM. The fact (100 MW / 400 MWh, operational since August 2025, S28 p.89) stays in the documentation only.
 - **Upper Padas: no marker.** 4 queries, 0 results.
 - **SSML connectors: none.** Each would need two defensible endpoints and Upper Padas is missing. If a connector is ever added it must be labelled "Visual connector — not a route alignment." with no length, waypoints or continuous 330 km line.
-- ECoS BESS RFP3 sites and the Kimanis engine plant: not proposed (unverified, G14).
+- ECoS storage procurement (S47) and Kimanis Power Dua construction (S48) are documented without new geometry. No vendor identity assumed (G14).
 
 ## Geocoding rules (completed)
 

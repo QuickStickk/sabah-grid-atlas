@@ -21,17 +21,17 @@ SAIDI = System Average Interruption Duration Index: total minutes of supply inte
 ## OSM distribution content (what the dataset can and cannot say)
 
 - The ledger keeps the **OSM voltage tag relative to the 66 kV threshold** (S20) and the **name-indicated role** (S01 glossary) in separate columns and assigns no combined role. Voltage tags: 12 substations are tagged below 66 kV and 58 carry no voltage tag. Name-indicated role: 9 are named PPU / "Pencawang Pembahagi(an) Utama" and 46 are local "Pencawang ..." sites (counts in doc 03).
-- PPU names agree with S01's glossary (strong); their `33000;11000` tags are plausible for 33/11 kV (Unverified per site).
-- Local "Pencawang" sites (e.g. "Pencawang Taman Perdana") are very likely low-voltage distribution substations serving a neighbourhood or building, but the ratio and ownership of each is **unverified**. Not in scope; exclude.
-- The 14 OSM 33 kV ways are probably feeders, not a mapped 33 kV network. Real 33 kV and 11 kV mapping is far from complete (OSM mapping completeness is UNKNOWN by design, see `extraction_report.json`).
+- A PPU name is consistent with the glossary. The example 33 to 11 kV step remains unverified per site.
+- Local Pencawang names alone establish neither voltage nor role. These sites remain outside scope.
+- The extract includes 14 ways tagged 33 kV and filters out 11 kV lines. Actual OSM coverage at either voltage is unknown.
 
 ## Not verified (do not state as fact in the explainer)
 
-- The ratio of any individual pole or pad-mount transformer in Sabah. The current nominal LV standard is 11 kV to **400/230 V** (11/0.4 kV nominal); a particular transformer's rated secondary may differ and is unverified. 240/415 V is the pre-2008 nominal per the owner; I did not retrieve the dated source (G12).
+- An 11 kV to 400/230 V step is illustrative. The supply standard does not establish a transformer ratio. S49 confirms the change from 240/415 V to 230/400 V on 1 January 2008 (C01a).
 - Typical customer connection sizes (single-phase vs three-phase thresholds), meter type, DB/RCCB requirements. These need ECoS/ST technical guidelines (a Suruhanjaya Tenaga residential wiring guideline appeared in search but was not read): gap G12.
 - Number of feeders, PPUs, customers, line-km of 33/11 kV: none found in S01 in a usable table (G09).
 - Whether SESB uses "PP" (distribution substation) in the field the same way S01's glossary does: usage in S01 only.
 
 ## Engineering reasoning for the explainer (standard physics, not Sabah-specific; Unverified for SESB practice)
 
-Power loss in a line is I-squared-R. For the same power, higher voltage means lower current, so transmission uses 275/132 kV and distribution steps down in stages: 132 kV to 33 kV to 11 kV to 400/230 V. Voltage drop grows with line length, which is why S01 puts the 33 kV supply limit at about 30 km from a substation (C38).
+Power loss in a line is I-squared-R. For the same power, higher voltage means lower current, so transmission uses 275/132 kV and one possible sequence of steps is 132 kV to 33 kV to 11 kV to 400/230 V. Voltage drop grows with line length, which is why S01 puts the 33 kV supply limit at about 30 km from a substation (C38).

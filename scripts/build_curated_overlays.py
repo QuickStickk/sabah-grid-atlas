@@ -22,6 +22,9 @@ S25_URL = "https://www.sabahbarunews.com/segerakan-projek-southern-link-fasa-1b-
 S06_URL = ("https://www.theborneopost.com/2026/06/28/ssml-strengthening-energy-security-"
            "building-more-resilient-grid-for-sabah/")
 
+S44_URL = "https://www.st.gov.my/sites/default/files/2026-05/Maklumat-Prestasi-%26--Statistik-Industri-Pembekalan-Elektrik-Malaysia-2022.pdf#page=67"
+S46_URL = "https://www.bernama.com/en/general/news.php?id=2641293"
+
 TAG_CONFLICT = {"way/562731234", "way/1289261852"}
 
 LAYERS = {
@@ -33,8 +36,8 @@ LAYERS = {
     "lines_132kv": ("OSM-mapped 132 kV lines", True, "Solid = OSM geometry. Status unverified."),
     "interconnection_sabah_sarawak": ("Sabah-Sarawak 275 kV interconnection (Lawas-Mengalong)", True,
         "OSM way named 'Lawas-Mengalong'. Power exchange began 13 Dec 2025; up to 50 MW as reported 24 Jan 2026 (S29)."),
-    "plants_unmatched_gas": ("OSM-mapped gas plants, unmatched", False,
-        "Rugading and Teluk Salut carry a Ranhill operator tag in OSM. Not matched to Ranhill Powertron I/II."),
+    "plants_unmatched_gas": ("Powertron sites (2022–23 evidence)", False,
+        "Rugading and Teluk Salut match historical records by name. Current operation unverified."),
     "plants_small_solar_unverified": ("Small solar / hybrid-island sites (OSM only)", False,
         "An OSM contributor mapped a solar site here. Existence, capacity and grid connection unverified."),
     "substations_66kv": ("OSM-tagged 66 kV substations (unverified)", False,
@@ -56,7 +59,12 @@ LAYERS = {
 
 
 def load_features():
-    return [f["properties"] for f in json.loads(GEOJSON.read_text(encoding="utf-8"))["features"]]
+    geo = json.loads(GEOJSON.read_text(encoding="utf-8"))
+    meta = geo["metadata"]
+    if (meta.get("osm_extract_timestamp", "")[:10] != GEOM_AS_OF or
+            meta.get("pbf_sha256") != "b3e1ac357f244b9e90b59fbb63886bd958233bd6b747b3ae3d6a45bcffbcb753"):
+        raise ValueError("Snapshot changed. Review S18, geometry dates and site labels before rebuilding.")
+    return [f["properties"] for f in geo["features"]]
 
 
 def osm_url(ref):
@@ -66,7 +74,7 @@ def osm_url(ref):
 def base(p, layer, rtype, name, default):
     ref = p["osm_ref"]
     tags = {k: p[k] for k in ("voltage_raw", "circuits", "operator", "substation", "plant:source",
-                              "plant:output:electricity", "location", "ref") if p.get(k) not in (None, "")}
+                              "location", "ref") if p.get(k) not in (None, "")}
     if p["power"] == "line" or p["power"] == "cable":
         cnote = "OSM contributor-mapped geometry, not surveyed; simplified in data/osm_sabah_grid.geojson."
     elif p.get("coord_method") == "representative_point":
@@ -105,22 +113,23 @@ def classify(p, reg):
     if power == "plant":
         plant = reg["plants"].get(ref, {})
         group = plant.get("curated_group")
-        if group == "se_ramp_listed":
-            r = base(p, "plants_se_ramp_listed", "power_plant", nm, True)
-            evidence, disc = plant["evidence"], plant["note"]
-            r.update(status_basis=("SE-RAMP 2040 (S01) listed this plant as existing in 2021/22. Current "
-                                   "status not verified. Evidence: " + evidence),
-                     status=plant["status"], status_as_of=plant["status_as_of"], evidence_confidence="Medium", source_ids=["S01", "S18"],
-                     source_url=S01_URL,
-                     note=("Name-level match to S01 (C28). " + (("OSM vs S01: " + disc) if disc else "")).strip())
-            return r, "default"
-        if group == "unmatched_gas":
-            r = base(p, "plants_unmatched_gas", "power_plant", nm, False)
-            r.update(status_basis="OSM tag only (S18). S01 lists IPPs RPI/RPII (190 MW each) without site "
-                                  "names; no site match is claimed (G04).",
-                     source_ids=["S18", "S01"],
-                     note="OSM-mapped gas plant, unmatched. Not matched to Ranhill Powertron I/II.")
-            return r, "conditional"
+        if group in ("se_ramp_listed", "unmatched_gas"):
+            # Keep the existing optional layer ID for compatibility.
+            listed = group == "se_ramp_listed"
+            layer = "plants_se_ramp_listed" if listed else "plants_unmatched_gas"
+            r = base(p, layer, "power_plant", nm, listed)
+            sources = ["S01", "S18"] if listed else ["S44", "S45", "S18"]
+            basis = ("SE-RAMP listed this plant in 2021/22 (S01)." if listed else plant["evidence"])
+            if "capacity" in plant:
+                r["capacity"] = plant["capacity"]
+                if plant["capacity"]["source_id"] not in sources:
+                    sources.append(plant["capacity"]["source_id"])
+            r.update(status_basis=basis + " Current operation and output are unverified.",
+                     status=plant["status"], status_as_of=plant["status_as_of"],
+                     evidence_confidence="Medium", source_ids=sources,
+                     source_url=S44_URL if "capacity" in plant else S01_URL,
+                     note="Historical name match only. See the feature ledger for differences between sources.")
+            return r, "default" if listed else "conditional"
         if group == "small_solar":
             r = base(p, "plants_small_solar_unverified", "power_plant", nm, False)
             r["note"] = "An OSM contributor mapped a solar site here. Existence, capacity and grid connection unverified (G03)."
@@ -202,7 +211,7 @@ def supplemental():
         "coordinate_note": ("Nominatim result for the town of Tawau (place=city node 676458200, town centre). "
                             "It is a locality marker only, not a substation or terminal site. No positional "
                             "accuracy is claimed; the result's bounding box is not an accuracy measure."),
-        "source_ids": ["S25", "S06"],
+        "source_ids": ["S25", "S06", "S37"],
         "source_url": S25_URL,
         "geometry": {"type": "Point", "coordinates": [117.8853310, 4.2435206]},
         "geocoding": {"log": "data/geocoding_log.json", "query": "Tawau", "osm_ref": "node/676458200",
@@ -217,7 +226,8 @@ def supplemental():
         "default_visible": False,
         "status": "Under_Construction",
         "status_basis": ("Project and federal soft-loan start reported as September 2025, target September "
-                         "2028 (S25, S06; news, Medium). The physical installation start date is unconfirmed."),
+                         "2028 (S25, S06). Bernama reported over 30% construction progress on 29 Nov 2026 (S46). "
+                         "The physical installation start date is unconfirmed."),
         "status_as_of": "2026-11-30",
         "data_source": "Schematic_Reported",
         "geometry_as_of": None,
@@ -226,8 +236,8 @@ def supplemental():
         "coordinate_note": ("No geometry. The Upper Padas end could not be located defensibly by geocoder "
                             "(see geocoding log), so no connector is drawn. Start references the existing OSM "
                             "PMU Mengalong feature; no duplicate marker."),
-        "source_ids": ["S25", "S06"],
-        "source_url": S25_URL,
+        "source_ids": ["S25", "S06", "S46"],
+        "source_url": S46_URL,
         "geometry": None,
         "endpoints": {"start_osm_ref": "way/1285211558", "end": None},
         "note": "Reported length is as reported, not a measured route. No alignment or waypoints are established.",
@@ -240,7 +250,7 @@ def supplemental():
         "default_visible": False,
         "status": "Planned",
         "status_basis": ("Funding (about RM1.4 billion) still awaited as reported on 30 Nov 2026, in remarks "
-                         "by a political figure, not a utility release (S25)."),
+                         "by a political figure (S25). The utility CEO requested faster allocation on 29 Nov (S46)."),
         "status_as_of": "2026-11-30",
         "data_source": "Schematic_Reported",
         "geometry_as_of": None,
@@ -248,7 +258,7 @@ def supplemental():
         "coordinate_accuracy_m": None,
         "coordinate_note": ("No geometry. Upper Padas could not be located defensibly, so no connector is "
                             "drawn. The Tawau locality marker is a separate record."),
-        "source_ids": ["S25", "S06"],
+        "source_ids": ["S25", "S06", "S46"],
         "source_url": S25_URL,
         "geometry": None,
         "endpoints": {"start": None, "end_record_id": "supp-ssml-tawau-locality"},

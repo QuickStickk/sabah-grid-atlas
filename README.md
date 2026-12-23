@@ -18,10 +18,12 @@ The map keeps three kinds of information apart. A feature's operational status, 
 | Kind | What it is | Examples here |
 |---|---|---|
 | **Source-backed fact** | A claim with a cited public source and date | Lawas-Mengalong 275 kV interconnection: power exchange began 13 Dec 2025 (Sarawak Energy release, 24 Jan 2026); Lahad Datu BESS 100 MW / 400 MWh operational since August 2025 (TNB, documented but **not** on the map, see below); SSML project status (news reports) |
-| **Historically evidenced match** | An OSM feature matched by name to a plant that SE-RAMP 2040 listed as existing in 2021/22 | 10 plants. Shown as `Unverified` because that evidence is dated and name-level |
-| **OSM-mapped candidate** | Geometry mapped by OpenStreetMap contributors. No utility source confirms its status, ownership or role | 144 default-visible lines and substations, plus 51 optional features |
+| **Historically evidenced match** | A name match to dated SE-RAMP listings or ST and Ranhill records | 10 default plants and two optional Powertron sites. Shown as `Unverified` because that evidence is dated and name-level |
+| **OSM-mapped candidate** | Geometry mapped by OpenStreetMap contributors. No utility source confirms its status, ownership or role | 144 default-visible lines and substations, plus 49 optional candidates |
 
-Counts: 290 OSM features were extracted. 155 curated records are visible by default (10 SE-RAMP plant matches, the Lawas-Mengalong tie, 144 OSM-mapped candidates). 51 more are off by default (66 kV, regional context, Labuan, unmatched plants, small solar and others). 84 are inventory-only and have no record. Three project records (SSML Phase 1A and 1B, and a Tawau town-centre marker) sit in an off-by-default Projects layer.
+Counts: 290 OSM features were extracted. 155 curated records are visible by default (10 SE-RAMP plant matches, the Lawas-Mengalong tie, 144 OSM-mapped candidates). 51 more are off by default (66 kV, regional context, Labuan, two historical Powertron matches, small solar and others). 84 are inventory-only and have no record. Three project records (SSML Phase 1A and 1B, and a Tawau town-centre marker) sit in an off-by-default Projects layer.
+
+The optional Powertron sites are historical name matches from ST and Ranhill (2022–23). Their parent OSM relation groups both sites and adds no capacity. Eight plant drawers distinguish installed and dependable MW using ST’s 2022 statistics. The explainer also covers the 2008 voltage change, planned storage and reported project progress.
 
 The full rules are in [`docs/06-overlay-inclusion-policy.md`](docs/06-overlay-inclusion-policy.md), and every claim is traced in [`docs/SOURCES.md`](docs/SOURCES.md). Open questions are in [`docs/00-research-gaps.md`](docs/00-research-gaps.md).
 
@@ -51,7 +53,7 @@ The full rules are in [`docs/06-overlay-inclusion-policy.md`](docs/06-overlay-in
 |---|---|
 | ![Source to Socket explainer on desktop](docs/screenshots/source-to-socket-desktop.png) | ![Source to Socket explainer on mobile](docs/screenshots/source-to-socket-mobile.png) |
 
-The screenshots were captured on 22 December 2026 in a headless browser with real OpenStreetMap tiles loaded (HTTP 200 for all requested tiles).
+These screenshots predate the mobile navigation and evidence updates. They were captured on 22 December 2026 in a headless browser with real OpenStreetMap tiles loaded (HTTP 200 for all requested tiles).
 
 ## Run locally
 

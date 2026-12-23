@@ -8,6 +8,7 @@ import importlib.util
 import io
 import json
 import tempfile
+import runpy
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -64,6 +65,51 @@ class Regeneration(unittest.TestCase):
             build("build_curated_overlays")
         self.assertIn("evidence_registry.json", read)
         self.assertNotIn(LEDGER.name, read)
+
+
+class EvidenceRules(unittest.TestCase):
+    def reject(self, ref, field, value, message):
+        # Exercise the same CLI as CI, substituting only the in-memory overlays.
+        doc = json.loads(CURATED.read_text(encoding="utf-8"))
+        row = next(r for r in doc["records"] if r.get("osm_ref") == ref)
+        row[field] = value
+        read = Path.read_text
+
+        def substitute(path, *a, **kw):
+            return json.dumps(doc) if path == CURATED else read(path, *a, **kw)
+
+        output = io.StringIO()
+        with mock.patch.object(Path, "read_text", substitute), contextlib.redirect_stdout(output):
+            with self.assertRaises(SystemExit) as result:
+                runpy.run_path(str(ROOT / "scripts/validate_curated_overlays.py"))
+        self.assertEqual(result.exception.code, 1)
+        self.assertIn(message, output.getvalue())
+
+    def test_tie_requires_dated_operating_evidence(self):
+        for field, value in [("status", "Historical"), ("status_as_of", None),
+                             ("source_ids", ["S18"]), ("evidence_confidence", "High")]:
+            with self.subTest(field=field):
+                self.reject(TIE, field, value, "tie exception wrong")
+
+    def test_plant_evidence_and_visibility(self):
+        for field, value, reason in [
+                ("source_ids", [], "nonempty list"), ("source_ids", "S44", "nonempty list"),
+                ("status_basis", " ", "missing evidence basis"), ("default_visible", 1, "boolean"),
+                ("evidence_confidence", "???", "bad confidence"),
+                ("source_ids", ["S18"], "bad historical capacity")]:
+            with self.subTest(field=field, value=value):
+                self.reject("way/562662602", field, value, reason)
+
+    def test_dated_plant_evidence(self):
+        self.reject("way/399307612", "source_ids", ["S44", "S18"], "missing Powertron identity evidence")
+        self.reject("way/399307649", "status_as_of", None, "missing Powertron identity evidence")
+        self.reject("way/562662602", "capacity", None, "bad historical capacity")
+
+    def test_snapshot_drift(self):
+        builder = load("build_curated_overlays")
+        with mock.patch.object(builder, "GEOM_AS_OF", "2026-12-18"):
+            with self.assertRaisesRegex(ValueError, "Snapshot changed"):
+                builder.load_features()
 
 
 class StatusConsistency(unittest.TestCase):

@@ -39,9 +39,9 @@
    "description": "OSM way named 'Lawas-Mengalong'. Power exchange began 13 Dec 2025; up to 50 MW as reported 24 Jan 2026 (S29)."
   },
   "plants_unmatched_gas": {
-   "label": "OSM-mapped gas plants, unmatched",
+   "label": "Powertron sites (2022–23 evidence)",
    "default_visible": false,
-   "description": "Rugading and Teluk Salut carry a Ranhill operator tag in OSM. Not matched to Ranhill Powertron I/II."
+   "description": "Rugading and Teluk Salut match historical records by name. Current operation unverified."
   },
   "plants_small_solar_unverified": {
    "label": "Small solar / hybrid-island sites (OSM only)",
@@ -92,7 +92,7 @@
    "layer": "plants_se_ramp_listed",
    "default_visible": true,
    "status": "Unverified",
-   "status_basis": "SE-RAMP 2040 (S01) listed this plant as existing in 2021/22. Current status not verified. Evidence: S01: LSS Tadau 50 MW (Suria 2.0 + Lumina 48.0)",
+   "status_basis": "SE-RAMP listed this plant in 2021/22 (S01). Current operation and output are unverified.",
    "status_as_of": "2021/2022",
    "data_source": "OSM_Geometry",
    "geometry_as_of": "2026-12-19",
@@ -108,10 +108,9 @@
    "voltage_kv": null,
    "area_location": "inside_sabah",
    "osm_tags": {
-    "plant:source": "solar",
-    "plant:output:electricity": "50 MW"
+    "plant:source": "solar"
    },
-   "note": "Name-level match to S01 (C28)."
+   "note": "Historical name match only. See the feature ledger for differences between sources."
   },
   {
    "id": "osm-way-1088825442",
@@ -120,7 +119,7 @@
    "layer": "plants_se_ramp_listed",
    "default_visible": true,
    "status": "Unverified",
-   "status_basis": "SE-RAMP 2040 (S01) listed this plant as existing in 2021/22. Current status not verified. Evidence: S01: 'SESB SJ Sandakan' (GT Batu Sapi & GT Gantisan, diesel 53.4 MW label)",
+   "status_basis": "SE-RAMP listed this plant in 2021/22 (S01). Current operation and output are unverified.",
    "status_as_of": "2021/2022",
    "data_source": "OSM_Geometry",
    "geometry_as_of": "2026-12-19",
@@ -129,18 +128,24 @@
    "coordinate_note": "OSM contributor-mapped polygon, not surveyed; marker is a representative point of the polygon, not a site boundary.",
    "source_ids": [
     "S01",
-    "S18"
+    "S18",
+    "S44"
    ],
-   "source_url": "https://ecos.gov.my/sites/default/files/uploads/downloads/2023-09/SABAH%20ENERGY%20ROADMAP%20AND%20MASTER%20PLAN%202040%20%28SE-RAMP%202040%29.pdf",
+   "source_url": "https://www.st.gov.my/sites/default/files/2026-05/Maklumat-Prestasi-%26--Statistik-Industri-Pembekalan-Elektrik-Malaysia-2022.pdf#page=67",
    "osm_ref": "way/1088825442",
    "voltage_kv": null,
    "area_location": "inside_sabah",
    "osm_tags": {
     "operator": "Sabah Electricity",
-    "plant:source": "oil",
-    "plant:output:electricity": "36 MW"
+    "plant:source": "oil"
    },
-   "note": "Name-level match to S01 (C28). OSM vs S01: OSM 36 MW / 'oil' vs 53.4 MW; S01 lists two gas turbines at two sites"
+   "capacity": {
+    "year": 2022,
+    "installed_mw": 58,
+    "dependable_mw": 54.35,
+    "source_id": "S44"
+   },
+   "note": "Historical name match only. See the feature ledger for differences between sources."
   },
   {
    "id": "osm-way-1139085568",
@@ -149,7 +154,7 @@
    "layer": "plants_se_ramp_listed",
    "default_visible": true,
    "status": "Unverified",
-   "status_basis": "SE-RAMP 2040 (S01) listed this plant as existing in 2021/22. Current status not verified. Evidence: S01 note 5: Serudong (33 MW) recommissioned in 2022",
+   "status_basis": "SE-RAMP listed this plant in 2021/22 (S01). Current operation and output are unverified.",
    "status_as_of": "2021/2022",
    "data_source": "OSM_Geometry",
    "geometry_as_of": "2026-12-19",
@@ -168,7 +173,7 @@
     "operator": "Serudong Power Sdn. Bhd.",
     "plant:source": "diesel"
    },
-   "note": "Name-level match to S01 (C28). OSM vs S01: OSM has no output tag"
+   "note": "Historical name match only. See the feature ledger for differences between sources."
   },
   {
    "id": "osm-way-1139085569",
@@ -177,7 +182,7 @@
    "layer": "plants_se_ramp_listed",
    "default_visible": true,
    "status": "Unverified",
-   "status_basis": "SE-RAMP 2040 (S01) listed this plant as existing in 2021/22. Current status not verified. Evidence: S01: 'SESB SJ Patau2' CCGT/OCGT gas 70.9 MW label (Labuan)",
+   "status_basis": "SE-RAMP listed this plant in 2021/22 (S01). Current operation and output are unverified.",
    "status_as_of": "2021/2022",
    "data_source": "OSM_Geometry",
    "geometry_as_of": "2026-12-19",
@@ -194,10 +199,9 @@
    "area_location": "inside_labuan",
    "osm_tags": {
     "operator": "Sabah Electricity",
-    "plant:source": "gas",
-    "plant:output:electricity": "103.4 MW"
+    "plant:source": "gas"
    },
-   "note": "Name-level match to S01 (C28). OSM vs S01: OSM 103.4 MW vs 70.9 MW; basis unknown"
+   "note": "Historical name match only. See the feature ledger for differences between sources."
   },
   {
    "id": "osm-way-320403769",
@@ -206,7 +210,7 @@
    "layer": "plants_se_ramp_listed",
    "default_visible": true,
    "status": "Unverified",
-   "status_basis": "SE-RAMP 2040 (S01) listed this plant as existing in 2021/22. Current status not verified. Evidence: S01 SE-RAMP 2040 map: 'SESB Tenom Pangi HEP' (existing, 2021)",
+   "status_basis": "SE-RAMP listed this plant in 2021/22 (S01). Current operation and output are unverified.",
    "status_as_of": "2021/2022",
    "data_source": "OSM_Geometry",
    "geometry_as_of": "2026-12-19",
@@ -222,10 +226,9 @@
    "voltage_kv": null,
    "area_location": "inside_sabah",
    "osm_tags": {
-    "plant:source": "hydro",
-    "plant:output:electricity": "72.56 MW"
+    "plant:source": "hydro"
    },
-   "note": "Name-level match to S01 (C28). OSM vs S01: OSM 72.56 MW vs a 66.9 MW label near it in SE-RAMP (label attribution ambiguous; nameplate vs dependable unknown)"
+   "note": "Historical name match only. See the feature ledger for differences between sources."
   },
   {
    "id": "osm-way-399307648",
@@ -234,7 +237,7 @@
    "layer": "plants_se_ramp_listed",
    "default_visible": true,
    "status": "Unverified",
-   "status_basis": "SE-RAMP 2040 (S01) listed this plant as existing in 2021/22. Current status not verified. Evidence: S01: IPP 'SBPC' CCGT gas 100.0 MW",
+   "status_basis": "SE-RAMP listed this plant in 2021/22 (S01). Current operation and output are unverified.",
    "status_as_of": "2021/2022",
    "data_source": "OSM_Geometry",
    "geometry_as_of": "2026-12-19",
@@ -243,17 +246,23 @@
    "coordinate_note": "OSM contributor-mapped polygon, not surveyed; marker is a representative point of the polygon, not a site boundary.",
    "source_ids": [
     "S01",
-    "S18"
+    "S18",
+    "S44"
    ],
-   "source_url": "https://ecos.gov.my/sites/default/files/uploads/downloads/2023-09/SABAH%20ENERGY%20ROADMAP%20AND%20MASTER%20PLAN%202040%20%28SE-RAMP%202040%29.pdf",
+   "source_url": "https://www.st.gov.my/sites/default/files/2026-05/Maklumat-Prestasi-%26--Statistik-Industri-Pembekalan-Elektrik-Malaysia-2022.pdf#page=67",
    "osm_ref": "way/399307648",
    "voltage_kv": null,
    "area_location": "inside_sabah",
    "osm_tags": {
-    "plant:source": "gas",
-    "plant:output:electricity": "100 MW"
+    "plant:source": "gas"
    },
-   "note": "Name-level match to S01 (C28)."
+   "capacity": {
+    "year": 2022,
+    "installed_mw": 124.4,
+    "dependable_mw": 100,
+    "source_id": "S44"
+   },
+   "note": "Historical name match only. See the feature ledger for differences between sources."
   },
   {
    "id": "osm-way-562298161",
@@ -262,7 +271,7 @@
    "layer": "plants_se_ramp_listed",
    "default_visible": true,
    "status": "Unverified",
-   "status_basis": "SE-RAMP 2040 (S01) listed this plant as existing in 2021/22. Current status not verified. Evidence: S01: IPP 'SPR' CCGT gas 100.0 MW",
+   "status_basis": "SE-RAMP listed this plant in 2021/22 (S01). Current operation and output are unverified.",
    "status_as_of": "2021/2022",
    "data_source": "OSM_Geometry",
    "geometry_as_of": "2026-12-19",
@@ -271,17 +280,23 @@
    "coordinate_note": "OSM contributor-mapped polygon, not surveyed; marker is a representative point of the polygon, not a site boundary.",
    "source_ids": [
     "S01",
-    "S18"
+    "S18",
+    "S44"
    ],
-   "source_url": "https://ecos.gov.my/sites/default/files/uploads/downloads/2023-09/SABAH%20ENERGY%20ROADMAP%20AND%20MASTER%20PLAN%202040%20%28SE-RAMP%202040%29.pdf",
+   "source_url": "https://www.st.gov.my/sites/default/files/2026-05/Maklumat-Prestasi-%26--Statistik-Industri-Pembekalan-Elektrik-Malaysia-2022.pdf#page=67",
    "osm_ref": "way/562298161",
    "voltage_kv": null,
    "area_location": "inside_sabah",
    "osm_tags": {
-    "plant:source": "gas",
-    "plant:output:electricity": "100 MW"
+    "plant:source": "gas"
    },
-   "note": "Name-level match to S01 (C28). OSM vs S01: Full name of SPR not stated in S01"
+   "capacity": {
+    "year": 2022,
+    "installed_mw": 108.2,
+    "dependable_mw": 100,
+    "source_id": "S44"
+   },
+   "note": "Historical name match only. See the feature ledger for differences between sources."
   },
   {
    "id": "osm-way-562298162",
@@ -290,7 +305,7 @@
    "layer": "plants_se_ramp_listed",
    "default_visible": true,
    "status": "Unverified",
-   "status_basis": "SE-RAMP 2040 (S01) listed this plant as existing in 2021/22. Current status not verified. Evidence: S01: IPP 'KPSB' CCGT gas 285.0 MW",
+   "status_basis": "SE-RAMP listed this plant in 2021/22 (S01). Current operation and output are unverified.",
    "status_as_of": "2021/2022",
    "data_source": "OSM_Geometry",
    "geometry_as_of": "2026-12-19",
@@ -299,18 +314,24 @@
    "coordinate_note": "OSM contributor-mapped polygon, not surveyed; marker is a representative point of the polygon, not a site boundary.",
    "source_ids": [
     "S01",
-    "S18"
+    "S18",
+    "S44"
    ],
-   "source_url": "https://ecos.gov.my/sites/default/files/uploads/downloads/2023-09/SABAH%20ENERGY%20ROADMAP%20AND%20MASTER%20PLAN%202040%20%28SE-RAMP%202040%29.pdf",
+   "source_url": "https://www.st.gov.my/sites/default/files/2026-05/Maklumat-Prestasi-%26--Statistik-Industri-Pembekalan-Elektrik-Malaysia-2022.pdf#page=67",
    "osm_ref": "way/562298162",
    "voltage_kv": null,
    "area_location": "inside_sabah",
    "osm_tags": {
     "operator": "Petronas",
-    "plant:source": "gas",
-    "plant:output:electricity": "285 MW"
+    "plant:source": "gas"
    },
-   "note": "Name-level match to S01 (C28). OSM vs S01: OSM operator 'Petronas' unverified; S01 names KPSB. A separate ~100 MW engine plant at Kimanis is reported by a vendor press release (S12) with no construction status: Unverified"
+   "capacity": {
+    "year": 2022,
+    "installed_mw": 285,
+    "dependable_mw": 285,
+    "source_id": "S44"
+   },
+   "note": "Historical name match only. See the feature ledger for differences between sources."
   },
   {
    "id": "osm-way-562662602",
@@ -319,7 +340,7 @@
    "layer": "plants_se_ramp_listed",
    "default_visible": true,
    "status": "Unverified",
-   "status_basis": "SE-RAMP 2040 (S01) listed this plant as existing in 2021/22. Current status not verified. Evidence: S01: 'SESB SJ Kubota' (diesel; 55.0 MW label)",
+   "status_basis": "SE-RAMP listed this plant in 2021/22 (S01). Current operation and output are unverified.",
    "status_as_of": "2021/2022",
    "data_source": "OSM_Geometry",
    "geometry_as_of": "2026-12-19",
@@ -328,18 +349,24 @@
    "coordinate_note": "OSM contributor-mapped polygon, not surveyed; marker is a representative point of the polygon, not a site boundary.",
    "source_ids": [
     "S01",
-    "S18"
+    "S18",
+    "S44"
    ],
-   "source_url": "https://ecos.gov.my/sites/default/files/uploads/downloads/2023-09/SABAH%20ENERGY%20ROADMAP%20AND%20MASTER%20PLAN%202040%20%28SE-RAMP%202040%29.pdf",
+   "source_url": "https://www.st.gov.my/sites/default/files/2026-05/Maklumat-Prestasi-%26--Statistik-Industri-Pembekalan-Elektrik-Malaysia-2022.pdf#page=67",
    "osm_ref": "way/562662602",
    "voltage_kv": null,
    "area_location": "inside_sabah",
    "osm_tags": {
     "operator": "Sabah Electricity",
-    "plant:source": "diesel",
-    "plant:output:electricity": "64 MW"
+    "plant:source": "diesel"
    },
-   "note": "Name-level match to S01 (C28). OSM vs S01: OSM 64 MW vs S01 55.0 MW; basis (nameplate/dependable) unknown"
+   "capacity": {
+    "year": 2022,
+    "installed_mw": 64,
+    "dependable_mw": 45,
+    "source_id": "S44"
+   },
+   "note": "Historical name match only. See the feature ledger for differences between sources."
   },
   {
    "id": "osm-way-947011953",
@@ -348,7 +375,7 @@
    "layer": "plants_se_ramp_listed",
    "default_visible": true,
    "status": "Unverified",
-   "status_basis": "SE-RAMP 2040 (S01) listed this plant as existing in 2021/22. Current status not verified. Evidence: S01: 'SESB SJ Tawau' (22.0 MW label)",
+   "status_basis": "SE-RAMP listed this plant in 2021/22 (S01). Current operation and output are unverified.",
    "status_as_of": "2021/2022",
    "data_source": "OSM_Geometry",
    "geometry_as_of": "2026-12-19",
@@ -357,18 +384,24 @@
    "coordinate_note": "OSM contributor-mapped polygon, not surveyed; marker is a representative point of the polygon, not a site boundary.",
    "source_ids": [
     "S01",
-    "S18"
+    "S18",
+    "S44"
    ],
-   "source_url": "https://ecos.gov.my/sites/default/files/uploads/downloads/2023-09/SABAH%20ENERGY%20ROADMAP%20AND%20MASTER%20PLAN%202040%20%28SE-RAMP%202040%29.pdf",
+   "source_url": "https://www.st.gov.my/sites/default/files/2026-05/Maklumat-Prestasi-%26--Statistik-Industri-Pembekalan-Elektrik-Malaysia-2022.pdf#page=67",
    "osm_ref": "way/947011953",
    "voltage_kv": null,
    "area_location": "inside_sabah",
    "osm_tags": {
     "operator": "Sabah Electricity Sdn. Bhd.",
-    "plant:source": "diesel",
-    "plant:output:electricity": "32.7 MW"
+    "plant:source": "diesel"
    },
-   "note": "Name-level match to S01 (C28). OSM vs S01: OSM 32.7 MW vs 22.0 MW; label attribution ambiguous"
+   "capacity": {
+    "year": 2022,
+    "installed_mw": 44,
+    "dependable_mw": 22.9,
+    "source_id": "S44"
+   },
+   "note": "Historical name match only. See the feature ledger for differences between sources."
   },
   {
    "id": "osm-relation-14777099",
@@ -4580,8 +4613,7 @@
    "voltage_kv": null,
    "area_location": "inside_sabah",
    "osm_tags": {
-    "operator": "Sabah Electricity Sdn. Bhd.",
-    "plant:output:electricity": "yes"
+    "operator": "Sabah Electricity Sdn. Bhd."
    },
    "note": "An OSM contributor mapped a solar site here. Existence, capacity and grid connection unverified (G03)."
   },
@@ -4607,8 +4639,7 @@
    "voltage_kv": null,
    "area_location": "inside_sabah",
    "osm_tags": {
-    "operator": "Sabah Electricity Sdn. Bhd.",
-    "plant:output:electricity": "yes"
+    "operator": "Sabah Electricity Sdn. Bhd."
    },
    "note": "An OSM contributor mapped a solar site here. Existence, capacity and grid connection unverified (G03)."
   },
@@ -4634,8 +4665,7 @@
    "voltage_kv": null,
    "area_location": "inside_sabah",
    "osm_tags": {
-    "operator": "Sabah Electricity Sdn. Bhd.",
-    "plant:output:electricity": "yes"
+    "operator": "Sabah Electricity Sdn. Bhd."
    },
    "note": "An OSM contributor mapped a solar site here. Existence, capacity and grid connection unverified (G03)."
   },
@@ -4661,8 +4691,7 @@
    "voltage_kv": null,
    "area_location": "inside_sabah",
    "osm_tags": {
-    "operator": "Sabah Electricity Sdn. Bhd.",
-    "plant:output:electricity": "yes"
+    "operator": "Sabah Electricity Sdn. Bhd."
    },
    "note": "An OSM contributor mapped a solar site here. Existence, capacity and grid connection unverified (G03)."
   },
@@ -4766,8 +4795,7 @@
    "voltage_kv": null,
    "area_location": "inside_labuan",
    "osm_tags": {
-    "plant:source": "solar",
-    "plant:output:electricity": "10 MW"
+    "plant:source": "solar"
    },
    "note": "An OSM contributor mapped a solar site here. Existence, capacity and grid connection unverified (G03)."
   },
@@ -4793,8 +4821,7 @@
    "voltage_kv": null,
    "area_location": "inside_labuan",
    "osm_tags": {
-    "plant:source": "solar",
-    "plant:output:electricity": "5 MW"
+    "plant:source": "solar"
    },
    "note": "An OSM contributor mapped a solar site here. Existence, capacity and grid connection unverified (G03)."
   },
@@ -4820,8 +4847,7 @@
    "voltage_kv": null,
    "area_location": "inside_sabah",
    "osm_tags": {
-    "plant:source": "solar",
-    "plant:output:electricity": "1 MW"
+    "plant:source": "solar"
    },
    "note": "An OSM contributor mapped a solar site here. Existence, capacity and grid connection unverified (G03)."
   },
@@ -4847,8 +4873,7 @@
    "voltage_kv": null,
    "area_location": "inside_sabah",
    "osm_tags": {
-    "plant:source": "solar",
-    "plant:output:electricity": "1 MW"
+    "plant:source": "solar"
    },
    "note": "An OSM contributor mapped a solar site here. Existence, capacity and grid connection unverified (G03)."
   },
@@ -4874,8 +4899,7 @@
    "voltage_kv": null,
    "area_location": "inside_sabah",
    "osm_tags": {
-    "plant:source": "solar",
-    "plant:output:electricity": "1.7 MW"
+    "plant:source": "solar"
    },
    "note": "An OSM contributor mapped a solar site here. Existence, capacity and grid connection unverified (G03)."
   },
@@ -4912,27 +4936,33 @@
    "layer": "plants_unmatched_gas",
    "default_visible": false,
    "status": "Unverified",
-   "status_basis": "OSM tag only (S18). S01 lists IPPs RPI/RPII (190 MW each) without site names; no site match is claimed (G04).",
-   "status_as_of": null,
+   "status_basis": "S44 (2022) and S45 (FY2023) identify Powertron II at Rugading. Current operation and output are unverified.",
+   "status_as_of": "2022/2023",
    "data_source": "OSM_Geometry",
    "geometry_as_of": "2026-12-19",
-   "evidence_confidence": "Low",
+   "evidence_confidence": "Medium",
    "coordinate_accuracy_m": null,
    "coordinate_note": "OSM contributor-mapped polygon, not surveyed; marker is a representative point of the polygon, not a site boundary.",
    "source_ids": [
-    "S18",
-    "S01"
+    "S44",
+    "S45",
+    "S18"
    ],
-   "source_url": "https://www.openstreetmap.org/way/399307612",
+   "source_url": "https://www.st.gov.my/sites/default/files/2026-05/Maklumat-Prestasi-%26--Statistik-Industri-Pembekalan-Elektrik-Malaysia-2022.pdf#page=67",
    "osm_ref": "way/399307612",
    "voltage_kv": null,
    "area_location": "inside_sabah",
    "osm_tags": {
     "operator": "Ranhill Powertron II",
-    "plant:source": "gas",
-    "plant:output:electricity": "190 MW"
+    "plant:source": "gas"
    },
-   "note": "OSM-mapped gas plant, unmatched. Not matched to Ranhill Powertron I/II."
+   "capacity": {
+    "year": 2022,
+    "installed_mw": 214.8,
+    "dependable_mw": 190,
+    "source_id": "S44"
+   },
+   "note": "Historical name match only. See the feature ledger for differences between sources."
   },
   {
    "id": "osm-way-399307649",
@@ -4941,27 +4971,33 @@
    "layer": "plants_unmatched_gas",
    "default_visible": false,
    "status": "Unverified",
-   "status_basis": "OSM tag only (S18). S01 lists IPPs RPI/RPII (190 MW each) without site names; no site match is claimed (G04).",
-   "status_as_of": null,
+   "status_basis": "S44 (2022) and S45 (FY2023) identify Powertron I at Teluk Salut. Current operation and output are unverified.",
+   "status_as_of": "2022/2023",
    "data_source": "OSM_Geometry",
    "geometry_as_of": "2026-12-19",
-   "evidence_confidence": "Low",
+   "evidence_confidence": "Medium",
    "coordinate_accuracy_m": null,
    "coordinate_note": "OSM contributor-mapped polygon, not surveyed; marker is a representative point of the polygon, not a site boundary.",
    "source_ids": [
-    "S18",
-    "S01"
+    "S44",
+    "S45",
+    "S18"
    ],
-   "source_url": "https://www.openstreetmap.org/way/399307649",
+   "source_url": "https://www.st.gov.my/sites/default/files/2026-05/Maklumat-Prestasi-%26--Statistik-Industri-Pembekalan-Elektrik-Malaysia-2022.pdf#page=67",
    "osm_ref": "way/399307649",
    "voltage_kv": null,
    "area_location": "inside_sabah",
    "osm_tags": {
     "operator": "Ranhill Powertron",
-    "plant:source": "gas",
-    "plant:output:electricity": "190 MW"
+    "plant:source": "gas"
    },
-   "note": "OSM-mapped gas plant, unmatched. Not matched to Ranhill Powertron I/II."
+   "capacity": {
+    "year": 2022,
+    "installed_mw": 208.64,
+    "dependable_mw": 190,
+    "source_id": "S44"
+   },
+   "note": "Historical name match only. See the feature ledger for differences between sources."
   },
   {
    "id": "osm-way-1285148283",
@@ -6010,7 +6046,8 @@
    "coordinate_note": "Nominatim result for the town of Tawau (place=city node 676458200, town centre). It is a locality marker only, not a substation or terminal site. No positional accuracy is claimed; the result's bounding box is not an accuracy measure.",
    "source_ids": [
     "S25",
-    "S06"
+    "S06",
+    "S37"
    ],
    "source_url": "https://www.sabahbarunews.com/segerakan-projek-southern-link-fasa-1b-bernilai-rm1-4-bilion-armizan",
    "geometry": {
@@ -6036,7 +6073,7 @@
    "layer": "projects_ssml",
    "default_visible": false,
    "status": "Under_Construction",
-   "status_basis": "Project and federal soft-loan start reported as September 2025, target September 2028 (S25, S06; news, Medium). The physical installation start date is unconfirmed.",
+   "status_basis": "Project and federal soft-loan start reported as September 2025, target September 2028 (S25, S06). Bernama reported over 30% construction progress on 29 Nov 2026 (S46). The physical installation start date is unconfirmed.",
    "status_as_of": "2026-11-30",
    "data_source": "Schematic_Reported",
    "geometry_as_of": null,
@@ -6045,9 +6082,10 @@
    "coordinate_note": "No geometry. The Upper Padas end could not be located defensibly by geocoder (see geocoding log), so no connector is drawn. Start references the existing OSM PMU Mengalong feature; no duplicate marker.",
    "source_ids": [
     "S25",
-    "S06"
+    "S06",
+    "S46"
    ],
-   "source_url": "https://www.sabahbarunews.com/segerakan-projek-southern-link-fasa-1b-bernilai-rm1-4-bilion-armizan",
+   "source_url": "https://www.bernama.com/en/general/news.php?id=2641293",
    "geometry": null,
    "endpoints": {
     "start_osm_ref": "way/1285211558",
@@ -6062,7 +6100,7 @@
    "layer": "projects_ssml",
    "default_visible": false,
    "status": "Planned",
-   "status_basis": "Funding (about RM1.4 billion) still awaited as reported on 30 Nov 2026, in remarks by a political figure, not a utility release (S25).",
+   "status_basis": "Funding (about RM1.4 billion) still awaited as reported on 30 Nov 2026, in remarks by a political figure (S25). The utility CEO requested faster allocation on 29 Nov (S46).",
    "status_as_of": "2026-11-30",
    "data_source": "Schematic_Reported",
    "geometry_as_of": null,
@@ -6071,7 +6109,8 @@
    "coordinate_note": "No geometry. Upper Padas could not be located defensibly, so no connector is drawn. The Tawau locality marker is a separate record.",
    "source_ids": [
     "S25",
-    "S06"
+    "S06",
+    "S46"
    ],
    "source_url": "https://www.sabahbarunews.com/segerakan-projek-southern-link-fasa-1b-bernilai-rm1-4-bilion-armizan",
    "geometry": null,

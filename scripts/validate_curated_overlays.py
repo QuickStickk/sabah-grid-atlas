@@ -24,10 +24,30 @@ supp = [r for r in recs if "osm_ref" not in r]
 for r in recs:
     for k in REQ:
         if k not in r: err.append(f"{r.get('id')}: missing {k}")
+if err:
+    sys.exit("\n".join(err))
+for r in recs:
     if r["status"] not in STATUS: err.append(f"{r['id']}: bad status")
     if r["data_source"] not in DS: err.append(f"{r['id']}: bad data_source")
     if r["layer"] not in doc["layers"]: err.append(f"{r['id']}: unknown layer")
-    if r["default_visible"] != doc["layers"][r["layer"]]["default_visible"]: err.append(f"{r['id']}: visibility != layer")
+    elif r["default_visible"] != doc["layers"][r["layer"]]["default_visible"]: err.append(f"{r['id']}: visibility != layer")
+    if type(r["default_visible"]) is not bool: err.append(f"{r['id']}: visibility must be boolean")
+    if not isinstance(r["status_basis"], str) or not r["status_basis"].strip():
+        err.append(f"{r['id']}: missing evidence basis")
+    if r["evidence_confidence"] not in ("Low", "Medium", "High"):
+        err.append(f"{r['id']}: bad confidence")
+    if not isinstance(r["source_ids"], list) or not r["source_ids"] or not all(isinstance(s, str) for s in r["source_ids"]):
+        err.append(f"{r['id']}: expected nonempty list of source IDs")
+        continue
+    if r["layer"] == "plants_unmatched_gas" and (
+            r["status_as_of"] != "2022/2023" or not {"S44", "S45"}.issubset(r["source_ids"])):
+        err.append(f"{r['id']}: missing Powertron identity evidence")
+    if "capacity" in r:
+        c = r["capacity"]
+        if (not isinstance(c, dict) or r["type"] != "power_plant" or c.get("year") != 2022 or c.get("source_id") != "S44"
+                or "S44" not in r["source_ids"] or any(type(c.get(k)) not in (float, int) or c[k] <= 0
+                                                       for k in ("installed_mw", "dependable_mw"))):
+            err.append(f"{r['id']}: bad historical capacity")
     for s in r["source_ids"]:
         if s not in src_ids: err.append(f"{r['id']}: source {s} not in SOURCES.md")
     if not (r["source_url"] or "").startswith("https://"): err.append(f"{r['id']}: source_url")
@@ -39,8 +59,9 @@ for r in recs:
         if r["data_source"] != "OSM_Geometry": err.append(f"{r['id']}: data_source")
         if r["status_as_of"] == r["geometry_as_of"]: err.append(f"{r['id']}: status_as_of conflated with geometry_as_of")
         if r["status"] != "Unverified" and r["osm_ref"] != "way/1573388797": err.append(f"{r['id']}: OSM-only not Unverified")
-    if r["status"] == "Under_Construction" and not any(s in r["source_ids"] for s in ("S25", "S06")): err.append(f"{r['id']}: UC without source")
+    if r["status"] == "Under_Construction" and not any(s in r["source_ids"] for s in ("S46", "S06")): err.append(f"{r['id']}: UC without source")
 refs = [r["osm_ref"] for r in osm]
+if "relation/16204619" in refs: err.append("Powertron group cannot be counted as a plant")
 if len(refs) != len(set(refs)): err.append("duplicate osm_ref")
 if len({r["id"] for r in recs}) != len(recs): err.append("duplicate id")
 if any(("geometry" in r and r["geometry"]) for r in osm): err.append("osm record has geometry")
@@ -53,7 +74,7 @@ for r in supp:
 import datetime
 def okdate(v):
     if v is None: return True
-    if not DATE.match(v): return False
+    if not isinstance(v, str) or not DATE.match(v): return False
     if "/" in v: a, b = map(int, v.split("/")); return b == a + 1
     try: datetime.date.fromisoformat(v); return True
     except ValueError: return False
@@ -79,7 +100,9 @@ ex = [r["id"] for r in osm if r["status"] != "Unverified"]
 if ex != ["osm-way-1573388797"]: err.append(f"unexpected non-Unverified OSM records: {ex}")
 else:
     t = next(r for r in osm if r["osm_ref"] == "way/1573388797")
-    if t["evidence_confidence"] != "Medium" or "S29" not in t["source_ids"]: err.append("tie exception wrong")
+    if (t["status"] != "Operational" or t["status_as_of"] != "2026-01-24"
+            or t["evidence_confidence"] != "Medium" or "S29" not in (t["source_ids"] or [])):
+        err.append("tie exception wrong")
 cnt = collections.Counter((r["default_visible"]) for r in osm)
 print("OSM-derived records:", len(osm), "default", cnt[True], "conditional(off)", cnt[False])
 print("Supplemental:", [(r["id"], r["type"], bool(r.get("geometry"))) for r in supp])

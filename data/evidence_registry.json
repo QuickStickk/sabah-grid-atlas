@@ -25,8 +25,8 @@
    "curated_group": null,
    "status": "Unverified",
    "status_as_of": null,
-   "evidence": "none",
-   "note": "Relation 'Ranhill Powertron I & II' may duplicate the Teluk Salut and Rugading polygons; S01 label-to-site match unresolved"
+   "evidence": "S18 member check (C40)",
+   "note": "Group containing way/399307649 and way/399307612. Count these sites once each. The relation adds no plant capacity."
   },
   "relation/18183964": {
    "curated_group": "small_solar",
@@ -40,7 +40,13 @@
    "status": "Unverified",
    "status_as_of": "2021/2022",
    "evidence": "S01: 'SESB SJ Sandakan' (GT Batu Sapi & GT Gantisan, diesel 53.4 MW label)",
-   "note": "OSM 36 MW / 'oil' vs 53.4 MW; S01 lists two gas turbines at two sites"
+   "note": "OSM 36 MW / 'oil' vs 53.4 MW; S01 lists two gas turbines at two sites",
+   "capacity": {
+    "year": 2022,
+    "installed_mw": 58,
+    "dependable_mw": 54.35,
+    "source_id": "S44"
+   }
   },
   "way/1139085568": {
    "curated_group": "se_ramp_listed",
@@ -150,44 +156,80 @@
   "way/399307612": {
    "curated_group": "unmatched_gas",
    "status": "Unverified",
-   "status_as_of": null,
-   "evidence": "S01 lists IPPs 'RPI' and 'RPII' (CCGT gas, 190.0 MW each) but no site names",
-   "note": "OSM operator tag says 'Ranhill Powertron II'; match of this polygon to S01 'RPII' is inferred, not established. Not treated as a verified 190 MW plant"
+   "status_as_of": "2022/2023",
+   "evidence": "S44 (2022) and S45 (FY2023) identify Powertron II at Rugading.",
+   "note": "Site name match only. The OSM polygon and present operation remain unverified.",
+   "capacity": {
+    "year": 2022,
+    "installed_mw": 214.8,
+    "dependable_mw": 190,
+    "source_id": "S44"
+   }
   },
   "way/399307648": {
    "curated_group": "se_ramp_listed",
    "status": "Unverified",
    "status_as_of": "2021/2022",
    "evidence": "S01: IPP 'SBPC' CCGT gas 100.0 MW",
-   "note": ""
+   "note": "",
+   "capacity": {
+    "year": 2022,
+    "installed_mw": 124.4,
+    "dependable_mw": 100,
+    "source_id": "S44"
+   }
   },
   "way/399307649": {
    "curated_group": "unmatched_gas",
    "status": "Unverified",
-   "status_as_of": null,
-   "evidence": "S01 lists IPPs 'RPI' and 'RPII' (CCGT gas, 190.0 MW each) but no site names",
-   "note": "OSM operator tag says 'Ranhill Powertron'; match to S01 'RPI' is inferred, not established. Not treated as a verified 190 MW plant"
+   "status_as_of": "2022/2023",
+   "evidence": "S44 (2022) and S45 (FY2023) identify Powertron I at Teluk Salut.",
+   "note": "Site name match only. The OSM polygon and present operation remain unverified.",
+   "capacity": {
+    "year": 2022,
+    "installed_mw": 208.64,
+    "dependable_mw": 190,
+    "source_id": "S44"
+   }
   },
   "way/562298161": {
    "curated_group": "se_ramp_listed",
    "status": "Unverified",
    "status_as_of": "2021/2022",
    "evidence": "S01: IPP 'SPR' CCGT gas 100.0 MW",
-   "note": "Full name of SPR not stated in S01"
+   "note": "Full name of SPR not stated in S01",
+   "capacity": {
+    "year": 2022,
+    "installed_mw": 108.2,
+    "dependable_mw": 100,
+    "source_id": "S44"
+   }
   },
   "way/562298162": {
    "curated_group": "se_ramp_listed",
    "status": "Unverified",
    "status_as_of": "2021/2022",
    "evidence": "S01: IPP 'KPSB' CCGT gas 285.0 MW",
-   "note": "OSM operator 'Petronas' unverified; S01 names KPSB. A separate ~100 MW engine plant at Kimanis is reported by a vendor press release (S12) with no construction status: Unverified"
+   "note": "OSM operator 'Petronas' unverified; S01 names KPSB. A separate ~100 MW engine plant at Kimanis is reported by a vendor press release (S12) with no construction status: Unverified",
+   "capacity": {
+    "year": 2022,
+    "installed_mw": 285,
+    "dependable_mw": 285,
+    "source_id": "S44"
+   }
   },
   "way/562662602": {
    "curated_group": "se_ramp_listed",
    "status": "Unverified",
    "status_as_of": "2021/2022",
    "evidence": "S01: 'SESB SJ Kubota' (diesel; 55.0 MW label)",
-   "note": "OSM 64 MW vs S01 55.0 MW; basis (nameplate/dependable) unknown"
+   "note": "OSM 64 MW vs S01 55.0 MW; basis (nameplate/dependable) unknown",
+   "capacity": {
+    "year": 2022,
+    "installed_mw": 64,
+    "dependable_mw": 45,
+    "source_id": "S44"
+   }
   },
   "way/842051834": {
    "curated_group": "small_solar",
@@ -201,7 +243,13 @@
    "status": "Unverified",
    "status_as_of": "2021/2022",
    "evidence": "S01: 'SESB SJ Tawau' (22.0 MW label)",
-   "note": "OSM 32.7 MW vs 22.0 MW; label attribution ambiguous"
+   "note": "OSM 32.7 MW vs 22.0 MW; label attribution ambiguous",
+   "capacity": {
+    "year": 2022,
+    "installed_mw": 44,
+    "dependable_mw": 22.9,
+    "source_id": "S44"
+   }
   }
  }
 }

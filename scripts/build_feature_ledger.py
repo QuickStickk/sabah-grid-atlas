@@ -69,8 +69,13 @@ def main():
            "|---|---|---|---|---|---|---|---|"]
     for p in sorted(by["plant"], key=lambda p: p["osm_ref"]):
         e = reg["plants"].get(p["osm_ref"], UNVERIFIED)
+        evidence = e["evidence"]
+        if "capacity" in e:
+            c = e["capacity"]
+            evidence = evidence.rstrip(".") + (f". {c['source_id']} ({c['year']}) installed {c['installed_mw']} MW, "
+                         f"dependable {c['dependable_mw']} MW")
         out.append(f"| {p['osm_ref']} | {p.get('name', '(unnamed)')} | {p.get('source')} / {p.get('plant:output:electricity')} | "
-                   f"{p['area_location']} | {e['status']} | {e['status_as_of'] or 'none'} | {e['evidence']} | {e['note']} |")
+                   f"{p['area_location']} | {e['status']} | {e['status_as_of'] or 'none'} | {evidence} | {e['note']} |")
     out += ["", f"## Substations ({len(by['substation'])})", "",
             "Two independent columns. **Voltage tag vs 66 kV threshold** compares the OSM voltage tag with the ECoS Sabah Distribution Code (S20) definition of SESB's Transmission System (66 kV and above, owned and operated by SESB, s1.2.1); s1.2.2 allows another distributor to operate a distribution system at 132 kV and below, so a tag at or above 66 kV does not show ownership or system role. **Name-indicated role** comes only from the name (SE-RAMP glossary, S01). Neither establishes ownership, function or the true voltage of an individual site; OSM `substation=*` values are shown but not trusted.",
             "", "| OSM ref | Name | Tagged kV (raw) | OSM substation= | Voltage tag vs 66 kV threshold | Name-indicated role | Basis |", "|---|---|---|---|---|---|---|"]

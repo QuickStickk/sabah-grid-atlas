@@ -28,10 +28,10 @@ Two layers inside "66 kV and above":
 
 | Piece | Reported scope | Project status | Evidence |
 |---|---|---|---|
-| Phase 1A | PMU Mengalong (Sipitang) to PMU Upper Padas, about 60 km, 275 kV | **Under construction**: started September 2025, target completion September 2028; federal soft loan RM198 million | S25 (30 Nov 2026 report of remarks by Datuk Armizan Mohd Ali, identified in the article as GRS secretary-general; read in full); S06 (Borneo Post engineering column, 28 Jun 2026: "currently under construction", completion 2028). Confidence Medium (news; no SESB/ECoS primary read) |
-| Phase 1B | Upper Padas to **Tawau**, about 270 km | **Planned/unfunded**: approval of about RM1.4 billion was still awaited as reported on 30 Nov 2026 | S25 only |
+| Phase 1A | Mengalong to Upper Padas, about 60 km, 275 kV | **Under construction**. September 2025 refers to reported project and loan commencement. Bernama reported over 30% progress on 29 November 2026. Target September 2028. Physical installation start unknown. | S25, S06, S46. Medium for reported progress |
+| Phase 1B | Upper Padas to **Tawau**, about 270 km | **Planned**. Approval of about RM1.4 billion was still awaited as reported on 30 Nov 2026 | S25 for the reported endpoint and pending approval, S46 for the allocation request |
 
-- This is a statement reported from one politician's remarks, not a funding decision. The atlas must say "funding pending, as reported 30 Nov 2026".
+- The CEO also sought a faster allocation (S46). Keep “funding pending as reported 30 Nov 2026”. No decision or approved alignment established.
 - **Endpoint correction.** The June 2026 column (S06) names the end of Phase 1B as PMU Kalumpang; the Nov 2026 report (S25) says Tawau. The newer report is used. Older reporting differs on waypoints (Tenom, Kalumpang, Upper Padas appear in different documents), and **no alignment or intermediate waypoint beyond Mengalong and Upper Padas is established**. Do not draw an SSML route or connector from the current evidence: no route geometry is included, and Upper Padas could not be located defensibly (S37), so each Phase 1A/1B link would lack a second endpoint. SSML appears only as no-geometry project records and a Tawau town-centre locality marker in the off-by-default Projects layer (`docs/06-overlay-inclusion-policy.md`).
 - 2023 plan (S01): Phase 1 by 2024, Phase 2 to PMU Tawau by 2027 (C24). The schedule has slipped.
 - The project is described as an alternative path to the East-West Link and a way to reduce dependence on that single corridor (S25, S06). That is the stated purpose, not a verified SESB design standard.
@@ -57,13 +57,13 @@ Both columns are in `docs/feature_ledger.md`. Neither infers ownership or functi
 | **Name-indicated role** (S01 glossary only) | 5 names say PMU (main intake: Mengalong, Kota Kinabalu, Minintod, Tuaran, Nabawan); 9 say PPU / "Pencawang Pembahagi(an) Utama" (main distribution); 46 are local "Pencawang ..." names; 5 are tagged as cable terminations; 47 have no role-indicating name |
 
 Reading the two together:
-- A PMU is where the Transmission System meets the Distribution System ("Transmission Main Intake Substations", S20 s1.2.2). Name-indicated PMUs are therefore transmission-interface sites. "PMU Tuaran" is tagged 66 kV only, and "PMU Kota Kinabalu" carries 132, 33 and 11 kV together, which is consistent with a step-down site, but I verified neither.
+- The code describes transmission main intakes. PMU names suggest an interface, but neither the name nor multiple tagged voltages confirm a site’s function or transformer ratio.
 - A tag at or above 66 kV does **not** put a site in SESB's Transmission System: s1.2.2 lets another distributor operate a distribution system at 132 kV and below. A 132 kV or 275 kV tag also does **not** tell whether a site is a transmission substation, a plant's grid-connection yard or a customer-owned site. Sites beside plants (Powertron, Rogading, SPR, Sepangar Bay Power, TNPG Pangi) may be plant connection yards (not established).
-- One 132 kV way is tagged `substation=distribution` in OSM (`way/562731234`). Its `substation=distribution` value sits oddly with a 132 kV voltage tag; neither tag is trusted.
-- The 46 local "Pencawang" sites have no voltage tag. Their transformation ratio and ownership are unverified; they are low-voltage-level sites and outside scope.
-- "Segaliud" (275 and 132 kV tags, OSM `substation=transition`) is the East-West Link's eastern end; the meaning of `transition` is unclear.
+- The 132 kV distribution tag on way/562731234 merits review. The code permits that combination for another distributor.
+- The 46 local Pencawang sites lack voltage tags. Their voltage, role, ratio and ownership remain unknown.
+- Segaliud is a reported corridor endpoint. The precise identity and function of the similarly named OSM site remain unverified.
 
-Recommendation for the next phase (a recommendation, not a fact): carry the 275/132 kV sites and PMU-named sites as "OSM-derived, role unverified"; carry 66 kV features separately, dashed and labelled unverified; exclude local "Pencawang" and unnamed low-voltage sites.
+The atlas draws OSM ways solid, including optional 66 kV ways. Their operating status remains Unverified. ST reports 123 circuit-km at 66 kV, 1,780 at 132 kV and 492 at 275 kV in 2013 including Labuan (C42). Two circuits along one kilometre count as two circuit-km. Comparing those historical totals to mapped way lengths cannot measure completeness.
 
 ## Redundancy (concept only; no SESB design standard is established)
 

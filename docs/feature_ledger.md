@@ -9,9 +9,9 @@ Status vocabulary: Operational / Under construction / Planned / Proposed / Histo
 | OSM ref | OSM name | OSM source / output | Region | Current status | Evidence as of | Source evidence | Discrepancy / note |
 |---|---|---|---|---|---|---|---|
 | relation/15446327 | Tadau LSS | solar / 50 MW | inside_sabah | Unverified | 2021/2022 | S01: LSS Tadau 50 MW (Suria 2.0 + Lumina 48.0) |  |
-| relation/16204619 | Ranhill Powertron I & II | gas / yes | inside_sabah | Unverified | none | none | Relation 'Ranhill Powertron I & II' may duplicate the Teluk Salut and Rugading polygons; S01 label-to-site match unresolved |
+| relation/16204619 | Ranhill Powertron I & II | gas / yes | inside_sabah | Unverified | none | S18 member check (C40) | Group containing way/399307649 and way/399307612. Count these sites once each. The relation adds no plant capacity. |
 | relation/18183964 | Stesen Solar Hibrid Pulau Menampilik | unknown / None | inside_sabah | Unverified | none | none | no independent source retrieved in this research pass |
-| way/1088825442 | Stesen Janakuasa Sandakan | oil / 36 MW | inside_sabah | Unverified | 2021/2022 | S01: 'SESB SJ Sandakan' (GT Batu Sapi & GT Gantisan, diesel 53.4 MW label) | OSM 36 MW / 'oil' vs 53.4 MW; S01 lists two gas turbines at two sites |
+| way/1088825442 | Stesen Janakuasa Sandakan | oil / 36 MW | inside_sabah | Unverified | 2021/2022 | S01: 'SESB SJ Sandakan' (GT Batu Sapi & GT Gantisan, diesel 53.4 MW label). S44 (2022) installed 58 MW, dependable 54.35 MW | OSM 36 MW / 'oil' vs 53.4 MW; S01 lists two gas turbines at two sites |
 | way/1139085568 | Serudong Power Sdn. Bhd. | diesel / None | inside_sabah | Unverified | 2021/2022 | S01 note 5: Serudong (33 MW) recommissioned in 2022 | OSM has no output tag |
 | way/1139085569 | Stesen Janakuasa Patau-Patau | gas / 103.4 MW | inside_labuan | Unverified | 2021/2022 | S01: 'SESB SJ Patau2' CCGT/OCGT gas 70.9 MW label (Labuan) | OSM 103.4 MW vs 70.9 MW; basis unknown |
 | way/1326260557 | Stesen Solar Hibrid Pulau Pababag | unknown / yes | inside_sabah | Unverified | none | none | no independent source retrieved in this research pass |
@@ -31,15 +31,15 @@ Status vocabulary: Operational / Under construction / Planned / Proposed / Histo
 | way/1329773689 | (unnamed) | solar / None | inside_sabah | Unverified | none | none | no independent source retrieved in this research pass |
 | way/1455366530 | (unnamed) | solar / yes | buffer_zone_outside_study_area | Unverified | none | none | no independent source retrieved in this research pass |
 | way/320403769 | Tenom Pangi Power Plant | hydro / 72.56 MW | inside_sabah | Unverified | 2021/2022 | S01 SE-RAMP 2040 map: 'SESB Tenom Pangi HEP' (existing, 2021) | OSM 72.56 MW vs a 66.9 MW label near it in SE-RAMP (label attribution ambiguous; nameplate vs dependable unknown) |
-| way/399307612 | Rugading Power Plant | gas / 190 MW | inside_sabah | Unverified | none | S01 lists IPPs 'RPI' and 'RPII' (CCGT gas, 190.0 MW each) but no site names | OSM operator tag says 'Ranhill Powertron II'; match of this polygon to S01 'RPII' is inferred, not established. Not treated as a verified 190 MW plant |
-| way/399307648 | Sepangar Bay Power Plant | gas / 100 MW | inside_sabah | Unverified | 2021/2022 | S01: IPP 'SBPC' CCGT gas 100.0 MW |  |
-| way/399307649 | Teluk Salut Power Plant | gas / 190 MW | inside_sabah | Unverified | none | S01 lists IPPs 'RPI' and 'RPII' (CCGT gas, 190.0 MW each) but no site names | OSM operator tag says 'Ranhill Powertron'; match to S01 'RPI' is inferred, not established. Not treated as a verified 190 MW plant |
+| way/399307612 | Rugading Power Plant | gas / 190 MW | inside_sabah | Unverified | 2022/2023 | S44 (2022) and S45 (FY2023) identify Powertron II at Rugading. S44 (2022) installed 214.8 MW, dependable 190 MW | Site name match only. The OSM polygon and present operation remain unverified. |
+| way/399307648 | Sepangar Bay Power Plant | gas / 100 MW | inside_sabah | Unverified | 2021/2022 | S01: IPP 'SBPC' CCGT gas 100.0 MW. S44 (2022) installed 124.4 MW, dependable 100 MW |  |
+| way/399307649 | Teluk Salut Power Plant | gas / 190 MW | inside_sabah | Unverified | 2022/2023 | S44 (2022) and S45 (FY2023) identify Powertron I at Teluk Salut. S44 (2022) installed 208.64 MW, dependable 190 MW | Site name match only. The OSM polygon and present operation remain unverified. |
 | way/536111915 | Sabah Electricity Sdn. Bhd. | unknown / None | inside_sabah | Unverified | none | none | no independent source retrieved in this research pass |
-| way/562298161 | SPR | gas / 100 MW | inside_sabah | Unverified | 2021/2022 | S01: IPP 'SPR' CCGT gas 100.0 MW | Full name of SPR not stated in S01 |
-| way/562298162 | Kimanis Power Plant | gas / 285 MW | inside_sabah | Unverified | 2021/2022 | S01: IPP 'KPSB' CCGT gas 285.0 MW | OSM operator 'Petronas' unverified; S01 names KPSB. A separate ~100 MW engine plant at Kimanis is reported by a vendor press release (S12) with no construction status: Unverified |
-| way/562662602 | Stesen Janakuasa Kubota | diesel / 64 MW | inside_sabah | Unverified | 2021/2022 | S01: 'SESB SJ Kubota' (diesel; 55.0 MW label) | OSM 64 MW vs S01 55.0 MW; basis (nameplate/dependable) unknown |
+| way/562298161 | SPR | gas / 100 MW | inside_sabah | Unverified | 2021/2022 | S01: IPP 'SPR' CCGT gas 100.0 MW. S44 (2022) installed 108.2 MW, dependable 100 MW | Full name of SPR not stated in S01 |
+| way/562298162 | Kimanis Power Plant | gas / 285 MW | inside_sabah | Unverified | 2021/2022 | S01: IPP 'KPSB' CCGT gas 285.0 MW. S44 (2022) installed 285 MW, dependable 285 MW | OSM operator 'Petronas' unverified; S01 names KPSB. A separate ~100 MW engine plant at Kimanis is reported by a vendor press release (S12) with no construction status: Unverified |
+| way/562662602 | Stesen Janakuasa Kubota | diesel / 64 MW | inside_sabah | Unverified | 2021/2022 | S01: 'SESB SJ Kubota' (diesel; 55.0 MW label). S44 (2022) installed 64 MW, dependable 45 MW | OSM 64 MW vs S01 55.0 MW; basis (nameplate/dependable) unknown |
 | way/842051834 | Stesen Solar Hibrid Pulau Bait 2 | unknown / None | inside_sabah | Unverified | none | none | no independent source retrieved in this research pass |
-| way/947011953 | Stesen Janakuasa Tawau | diesel / 32.7 MW | inside_sabah | Unverified | 2021/2022 | S01: 'SESB SJ Tawau' (22.0 MW label) | OSM 32.7 MW vs 22.0 MW; label attribution ambiguous |
+| way/947011953 | Stesen Janakuasa Tawau | diesel / 32.7 MW | inside_sabah | Unverified | 2021/2022 | S01: 'SESB SJ Tawau' (22.0 MW label). S44 (2022) installed 44 MW, dependable 22.9 MW | OSM 32.7 MW vs 22.0 MW; label attribution ambiguous |
 | way/975169650 | Pencawang Elektrik SESB | unknown / None | inside_sabah | Unverified | none | none | no independent source retrieved in this research pass |
 
 ## Substations (112)
