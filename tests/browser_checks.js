@@ -33,9 +33,9 @@ fs.mkdirSync(SHOTS,{recursive:true});
   page.on('response', r=>{ if(r.status()>=400) bad.push(r.status()+' '+r.url()); });
   await page.route('https://tile.openstreetmap.org/**', r=>{ tiles++; if(tileHdrs.length<1) tileHdrs.push(r.request().headers()); r.fulfill({status:200,contentType:'image/png',body:png}); });
   const side = async()=>{ if(label==='mobile' && !(await page.evaluate(()=>document.getElementById('sidebar').classList.contains('open')))){ await page.click('#panel-toggle'); await page.waitForTimeout(350);} };
-  const count = async()=> +(/^(\d+) records plotted/.exec(await page.locator('#status-line').innerText())||[])[1];
+  const count = async()=> +(/^(\d+) records plotted/.exec(await page.locator('#status-line').textContent())||[])[1];
   const chk = async(id,on)=>page.evaluate(([id,on])=>{const c=document.getElementById('chk-'+id); if(c.checked!==on) c.click();},[id,on]);
-  const load = async(hash='')=>{ await page.goto('about:blank'); await page.goto(BASE+'index.html'+hash); await page.waitForFunction(()=>/records plotted/.test(document.getElementById('status-line').innerText)); await page.waitForTimeout(400); };
+  const load = async(hash='')=>{ await page.goto('about:blank'); await page.goto(BASE+'index.html'+hash); await page.waitForFunction(()=>/records plotted/.test(document.getElementById('status-line').textContent)); await page.waitForTimeout(400); };
   await load();
   ok(label+' no atlasDebug global', await page.evaluate(()=>typeof window.atlasDebug==='undefined'));
   ok(label+' initial 155 plotted', await count()===155, String(await count()));
@@ -59,6 +59,43 @@ fs.mkdirSync(SHOTS,{recursive:true});
   let base=155, good=true;
   for (const id of ids){ const wasOn=await page.locator('#chk-'+id).isChecked(); if(wasOn) continue; await chk(id,true); const n=await count(); if(n!==base+plottedPer[id]){good=false; out.push('FAIL toggle '+id+' '+n);} await chk(id,false); if((await count())!==base){good=false; out.push('FAIL untoggle '+id);} }
   ok(label+' every conditional layer toggles on/off with expected counts', good);
+  // Keyboard, visibility and historical evidence are separate from DOM presence.
+  const focused = () => page.evaluate(() => document.activeElement.id);
+  const visiblePin = () => page.evaluate(() => {
+    const r = document.querySelector('.hl-ring').getBoundingClientRect();
+    const drawer = document.querySelector('#drawer').getBoundingClientRect();
+    const map = document.querySelector('#map').getBoundingClientRect();
+    return r.left >= map.left && r.right <= map.right && r.top >= map.top && r.bottom <= map.bottom &&
+      (r.bottom <= drawer.top || r.right <= drawer.left);
+  });
+  if(label==='mobile'){
+    await page.click('#panel-close');
+    ok(label+' close returns focus', await focused()==='panel-toggle');
+    await page.keyboard.press('Tab');
+    ok(label+' closed panel skipped', await page.evaluate(()=>!document.activeElement.closest('#sidebar')));
+    await side();
+    await page.keyboard.press('Escape');
+    ok(label+' Escape closes panel',await focused()==='panel-toggle');
+    await side();
+  }
+  await page.fill('#search-input','Kubota');
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Enter');
+  await page.waitForSelector('#drawer h2');
+  ok(label+' keyboard opens details with visible pin', await focused()==='drawer-close' && await visiblePin());
+  const capacity = await page.locator('#drawer-body').innerText();
+  ok(label+' dated Kubota ratings', /2022, S44/.test(capacity) && capacity.includes('64 MW') &&
+      capacity.includes('45 MW') && !capacity.includes('plant:output:electricity'));
+  await page.keyboard.press('Escape');
+  ok(label+' Escape restores focus',await page.isHidden('#drawer') &&
+    await focused()===(label==='mobile'?'panel-toggle':'search-input'));
+  await load('#feature=osm-way-399307612');
+  ok(label+' Powertron deep link',await visiblePin() && (await page.innerText('#drawer-body')).includes('Powertron II at Rugading'));
+  await page.setViewportSize(label==='mobile'?{width:1280,height:800}:{width:375,height:740});
+  await page.waitForTimeout(350);
+  ok(label+' pin visible after breakpoint change',await visiblePin());
+  await page.setViewportSize(vp);
+  await load();
   // search + hidden layer
   await side(); await page.fill('#search-input','PPU Beluran'); await page.locator('#search-results li button').first().click(); await page.waitForTimeout(300);
   ok(label+' search selects hidden-layer feature + enables layer', await page.locator('#chk-substations_ppu_named').isChecked() && (await page.locator('#drawer-body').innerText()).includes('PPU Beluran'));
@@ -81,9 +118,15 @@ fs.mkdirSync(SHOTS,{recursive:true});
   await load('#feature=osm-way-1573388797');
   let dt=await page.locator('#drawer-body').innerText();
   ok(label+' deep link mapped feature opens + operational chip', dt.includes('Lawas-Mengalong')&&dt.includes('Operational'));
-  const zoomed = await page.locator('.leaflet-marker-icon').count()>=0;
+  ok(label+' selected line clear of drawer',await page.evaluate(()=>{
+    const path=document.querySelector('.leaflet-overlay-pane svg path').getBoundingClientRect();
+    const drawer=document.querySelector('#drawer').getBoundingClientRect();
+    return path.width>0 && (path.right<=drawer.left || path.bottom<=drawer.top);
+  }));
   await load('#feature=osm-way-1285151074');
   ok(label+' deep link hidden-layer feature enables layer', await page.locator('#chk-substations_ppu_named').isChecked() && (await page.locator('#drawer-body').innerText()).includes('Pegalan'));
+  await load('#feature=supp-ssml-phase-1a');
+  ok(label+' dated progress', (await page.innerText('#drawer-body')).includes('over 30% construction progress on 29 Nov 2026'));
   await load('#feature=supp-ssml-phase-1b');
   dt=await page.locator('#drawer-body').innerText();
   ok(label+' deep link info-only record', dt.includes('Information only')&&dt.includes('Kalumpang')&&await page.locator('#chk-projects_ssml').isChecked()&&await count()===156, String(await count()));
@@ -124,6 +167,12 @@ fs.mkdirSync(SHOTS,{recursive:true});
   ok(label+' stage detail is outside its button', await page.evaluate(()=>document.querySelectorAll('.stage button h4').length===0 && document.querySelectorAll('.stage button[aria-expanded="true"]').length===1));
   ok(label+' disclaimer+footer on explainer', await page.locator('#disclaimer').isVisible()&&await page.locator('#footer').isVisible());
   ok(label+' no horizontal overflow (explainer)', await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1));
+  await page.click('[aria-controls="stage-8"]');
+  const supply = await page.innerText('#stage-8');
+  ok(label+' documented transition',supply.includes('1 Jan 2008') && supply.includes('S49'));
+  ok(label+' distribution classification',(await page.innerText('[aria-controls="stage-5"]')).includes('33 kV distribution'));
+  const lesson = await page.innerText('#explainer');
+  ok(label+' storage and construction evidence', lesson.includes('S47') && lesson.includes('S48') && lesson.includes('four hours'));
   // deep link while on explainer switches to map
   await page.evaluate(()=>{location.hash='#feature=osm-way-1573388797'}); await page.waitForTimeout(400);
   ok(label+' feature hash switches to map tab', await page.locator('#view-map').isVisible());
